@@ -4,7 +4,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from tython import contas
-import limpar_dados
 from tython import repositorio
 from tython.main import app
 
@@ -22,7 +21,7 @@ def scrypt_rapido():
 @pytest.fixture(autouse=True)
 def pasta_privado(tmp_path):
     """Faz o módulo contas gravar contas e sessões numa pasta temporária,
-    sem tocar em teste/dados/privado/.
+    sem tocar em dados/privado/.
 
     É preciso trocar os valores dentro do próprio módulo contas: ele copiou
     os caminhos de config.py quando foi importado."""
@@ -35,13 +34,10 @@ def pasta_privado(tmp_path):
 
 @pytest.fixture(autouse=True)
 def pasta_dados(tmp_path):
-    """Faz repositorio e limpar_dados usarem uma pasta temporária,
-    sem tocar em teste/dados/publico/."""
+    """Faz o repositorio usar uma pasta temporária,
+    sem tocar em dados/publico/."""
     pasta = tmp_path / "publico"
-    with (
-        patch.object(repositorio, "PASTA_DADOS", pasta),
-        patch.object(limpar_dados, "PASTA_DADOS", pasta),
-    ):
+    with patch.object(repositorio, "PASTA_DADOS", pasta):
         yield pasta
 
 

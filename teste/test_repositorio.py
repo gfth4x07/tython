@@ -2,7 +2,6 @@ from datetime import datetime, timezone
 
 import pytest
 
-from limpar_dados import limpar_dados
 from tython.repositorio import (
     ErroValidacao, RegistroNaoEncontrado,
     ler_registro, listar_registros, salvar_registro,
@@ -13,26 +12,6 @@ DATA_PADRAO = "2026-01-01T00:00:00Z"
 
 def agora():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def test_limpar_dados(pasta_dados):
-    """DADO uma pasta de dados com um conhecimento e um interesse
-    QUANDO limpar_dados é chamada
-    ENTÃO ela devolve quantos arquivos apagou e as coleções ficam vazias"""
-    # preparação
-    salvar_registro("conhecimentos", "openscad", {"nome": "OpenSCAD", "criadoEm": DATA_PADRAO})
-    salvar_registro("aprender", "openscad", {
-        "conhecimento": "openscad", "criadoEm": DATA_PADRAO,
-    }, usuario="ana")
-
-    # execução
-    apagados = limpar_dados()
-
-    # verificação
-    assert apagados == 2
-    assert listar_registros("conhecimentos") == {}
-    assert listar_registros("aprender", usuario="ana") == {}
-    assert listar_registros("ensinar", usuario="ana") == {}
 
 
 def test_salvar_conhecimento(pasta_dados):

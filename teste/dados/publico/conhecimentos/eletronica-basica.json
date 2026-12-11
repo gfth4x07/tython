@@ -1,9 +1,0 @@
-{
-  "$type": "tython.conhecimento",
-  "nome": "Eletrônica Básica",
-  "descricao": "Primeiros passos com circuitos",
-  "tags": [
-    "eletronica"
-  ],
-  "criadoEm": "2026-01-01T00:00:00Z"
-}

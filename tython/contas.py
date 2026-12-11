@@ -237,3 +237,24 @@ def usuario_da_sessao(token):
 def encerrar_sessao(token):
     if isinstance(token, str) and token:
         _apagar(PASTA_SESSOES / f"{_hash_token(token)}.json")
+
+
+def _criar_conta_pelo_terminal():
+    """Usado pelo `make conta`: pede usuário e senha e cria a conta."""
+    import getpass
+    import sys
+
+    print(f"A conta será criada em: {PASTA_CONTAS}")
+    usuario = input("Usuário: ")
+    senha = getpass.getpass("Senha: ")
+    if getpass.getpass("Repita a senha: ") != senha:
+        sys.exit("As senhas não conferem.")
+    try:
+        nome = criar_conta(usuario, senha)
+    except ErroConta as e:
+        sys.exit(f"Erro: {e}")
+    print(f"Conta '{nome}' criada.")
+
+
+if __name__ == "__main__":
+    _criar_conta_pelo_terminal()

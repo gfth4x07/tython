@@ -17,7 +17,7 @@ Rede social local para pequenas comunidades (escolas, clubes, hackerspaces). Nel
 
 - Linux (desenvolvido no Raspberry Pi OS; os comandos valem também para Ubuntu e outras distribuições baseadas em Debian)
 - Python 3.13 (qualquer 3.13.x), que já vem no Debian 13 e no Raspberry Pi OS baseado nele
-- `git` e `python3-venv`
+- `git`, `make` e `python3-venv`
 
 Confira a versão do Python:
 
@@ -29,7 +29,7 @@ Instale o que faltar:
 
 ```bash
 sudo apt update
-sudo apt install git python3.13 python3-venv
+sudo apt install git make python3.13 python3-venv
 ```
 
 ### Passo a passo
@@ -41,57 +41,55 @@ git clone https://github.com/gfth4x07/tython.git
 cd tython
 ```
 
-**2. Crie e ative o ambiente virtual.** Ele é uma "caixa" isolada de bibliotecas só para este projeto, para não bagunçar o Python do sistema:
+A partir daqui, todos os comandos são do `make` e devem ser rodados **na raiz do projeto** (a pasta onde está o `Makefile`). Eles usam o `.venv/` direto, sem precisar ativá-lo.
+
+**2. Prepare o ambiente:**
 
 ```bash
-python3.13 -m venv .venv
-source .venv/bin/activate
+make setup
 ```
 
-Quando o ambiente está ativo, aparece `(.venv)` no começo da linha do terminal. **Toda vez que abrir um terminal novo para trabalhar no projeto, repita o `source .venv/bin/activate`.**
+Isso faz três coisas:
+- cria o ambiente virtual em `.venv/`, uma "caixa" isolada de bibliotecas só para este projeto, para não bagunçar o Python do sistema;
+- instala nele o [uv](https://docs.astral.sh/uv/), o gerenciador de dependências do projeto, na versão certa;
+- roda `uv sync`, que instala as dependências (a lista fica no `pyproject.toml`, e as versões exatas no `uv.lock`).
 
-**3. Instale o uv dentro do ambiente virtual.** O [uv](https://docs.astral.sh/uv/) é o gerenciador de dependências do projeto. Instalado assim, ele fica só no `.venv/`, e não no sistema:
+Pode ser rodado de novo sem problema, por exemplo depois de um `git pull`.
 
-```bash
-pip install uv==0.13.13
-```
-
-**4. Instale as dependências** (a lista fica no `pyproject.toml`, e as versões exatas no `uv.lock`):
-
-```bash
-uv sync
-```
-
-**5. (Opcional) Rode os testes para conferir que tudo funciona:**
+**3. (Opcional) Rode os testes para conferir que tudo funciona:**
 
 ```bash
-pytest
+make test
 ```
 
 Deve terminar com `passed` e nenhum `failed`. Os testes usam uma pasta temporária e não mexem nos dados do projeto.
 
-**6. Inicie o servidor:**
+**4. (Opcional) Carregue os dados demo** (contas `ana`, `bruno` e `carla`, mais alguns conhecimentos). Só funciona com `dados/` vazia:
 
 ```bash
-uvicorn tython.main:app --host 0.0.0.0 --port 8000
+make demo
 ```
 
-Durante o desenvolvimento, acrescente `--reload` para o servidor reiniciar sozinho a cada alteração de código:
+Senhas das contas demo: `ana` → `demo-ana-123`, `bruno` → `demo-bruno-123`, `carla` → `demo-carla-123`.
+
+**5. Inicie o servidor:**
 
 ```bash
-uvicorn tython.main:app --reload --host 0.0.0.0 --port 8000
+make run
 ```
 
-**7. Acesse no navegador:**
+Durante o desenvolvimento, use `make dev` para o servidor reiniciar sozinho a cada alteração de código.
+
+**6. Acesse no navegador:**
 
 - Na própria máquina: <http://localhost:8000>
 - Documentação interativa gerada automaticamente (permite testar as rotas): <http://localhost:8000/docs>
 
-**8. Para parar o servidor**, pressione `Ctrl+C` no terminal.
+**7. Para parar o servidor**, pressione `Ctrl+C` no terminal.
 
 ### Acessando de outro computador da rede
 
-O servidor precisa estar rodando com `--host 0.0.0.0` (como nos comandos acima). Descubra o IP da máquina onde ele roda:
+O `make run` e o `make dev` já iniciam o servidor com `--host 0.0.0.0`, que aceita conexões de outros computadores. Descubra o IP da máquina onde ele roda:
 
 ```bash
 hostname -I
@@ -110,22 +108,33 @@ sudo ufw allow 8000/tcp
 Dentro da pasta do projeto:
 
 ```bash
-source .venv/bin/activate
 git pull
-uv sync
+make setup
 ```
 
-E reinicie o servidor. O `uv sync` instala dependências novas, se houver.
+E reinicie o servidor. O `make setup` instala dependências novas, se houver.
+
+### Comandos do Makefile
+
+| Comando | O que faz |
+|---|---|
+| `make setup` | Cria o `.venv/`, instala o uv e as dependências. Pode ser rodado de novo sem problema. |
+| `make run` | Inicia o servidor na porta 8000. |
+| `make dev` | Igual ao `make run`, mas reinicia a cada alteração de código. |
+| `make test` | Roda os testes automatizados. |
+| `make demo` | Carrega os dados demo (`dados-demo.tar.gz`) em `dados/`. Recusa se `dados/` não estiver vazia. |
+| `make conta` | Cria uma conta, pedindo usuário e senha no terminal. |
+| `make limpar` | Apaga **tudo** em `dados/`, contas incluídas. Pede que se digite `APAGAR` para confirmar. |
 
 ### Problemas comuns
 
 | Sintoma | Causa provável | Solução |
 |---|---|---|
 | `python3.13 -m venv` falha | Falta o módulo de ambientes virtuais | `sudo apt install python3-venv` |
-| `uv: command not found` ou `uvicorn: command not found` | Ambiente virtual não está ativo | `source .venv/bin/activate` |
-| `ModuleNotFoundError: No module named 'tython'` | Comando rodado fora da pasta do projeto | `cd tython` e rode de novo |
-| A página não abre de outro computador | Servidor escutando só em `127.0.0.1`, firewall ou IP errado | Use `--host 0.0.0.0`, libere a porta e confira o IP com `hostname -I` |
-| `Address already in use` | A porta 8000 já está ocupada | Use outra porta, por exemplo `--port 8001` |
+| `make: *** No rule to make target` | Comando rodado fora da raiz do projeto | `cd` para a pasta do `Makefile` e rode de novo |
+| `.venv/bin/uvicorn: No such file or directory` | Ambiente virtual não criado ou dependências não instaladas | `make setup` |
+| A página não abre de outro computador | Firewall ou IP errado | Libere a porta e confira o IP com `hostname -I` |
+| `Address already in use` | A porta 8000 já está ocupada | Pare o outro processo ou troque a porta no `Makefile` |
 
 ---
 
@@ -138,46 +147,26 @@ tython/
 │   ├── config.py            # caminhos das pastas de dados
 │   ├── repositorio.py       # leitura/escrita de registros e validação
 │   ├── contas.py            # contas, senhas, sessões e convites
-│   ├── ui.py                # rotas para User Interface (UI)
-│   ├── dados/               # dados do programa (ver abaixo em teste/dados/)
-│   │   └── ...
-│   ├── templates/           # templates para a UI (HTML)
-│   │   ├── base.html
-│   │   └── conhecimento.html
-│   └── lexicons/            # validador dos dados
-│       ├── conhecimento.json
-│       └── interesse.json
-├── criar_conta.py           # script para criar uma conta pelo terminal
-├── limpar_dados.py          # script para apagar o conteúdo de dados/
+│   ├── ui.py                # rotas para User Interface (UI)
+│   ├── templates/           # templates para a UI (HTML)
+│   │   ├── base.html
+│   │   └── conhecimento.html
+│   └── lexicons/            # validador dos dados
+│       ├── conhecimento.json
+│       └── interesse.json
+├── teste/
+│   ├── conftest.py
+│   └── test_*.py            # arquivos de teste automatizados
+├── dados/                   # dados do programa (ignorada pelo git)
+│   ├── publico/             # conhecimentos e interesses
+│   └── privado/             # contas e sessões
+├── dados-demo.tar.gz        # dados demo, carregados com `make demo`
+├── Makefile                 # comandos do projeto (make run, make test...)
 ├── pyproject.toml
-├── teste
-│   ├── conftest.py
-│   ├── gerar_teste.py
-│   ├── test_*.py            # arquivos de teste automatizados
-│   └── dados/               # dados de exemplo para teste da plataforma
-│       ├── privado/         # pasta privada infomrações de login
-│       │   └── contas/
-│       │       ├── ana.json
-│       │       ├── bruno.json
-│       │       └── carla.json
-│       └── publico/         # dados publicos 
-│           ├── conhecimentos
-│           │   ├── eletronica-basica.json
-│           │   ├── openscad.json
-│           │   ├── python.json
-│           │   └── soldagem.json
-│           └── usuarios
-│               ├── ana
-│               │   ├── aprender
-│               │   │   └── eletronica-basica.json
-│               │   └── ensinar
-│               │       ├── openscad.json
-│               │       └── python.json
-│               ├── ...
 └── uv.lock
 ```
 
-Pastas criadas localmente e ignoradas pelo git: `.venv/` (ambiente virtual) e `__pycache__/` (cache do Python).
+Pastas criadas localmente e ignoradas pelo git: `.venv/` (ambiente virtual), `__pycache__/` (cache do Python) e o conteúdo de `dados/` (só o `dados/.gitkeep` é versionado, para a pasta existir).
 
 ### Arquivos de código
 
@@ -185,14 +174,8 @@ Pastas criadas localmente e ignoradas pelo git: `.venv/` (ambiente virtual) e `_
 |---|---|
 | `tython/main.py` | Define o servidor web (FastAPI) e as rotas que o navegador acessa. Não guarda regras de validação: delega isso ao `tython/repositorio.py`. |
 | `tython/repositorio.py` | Salva, lê e lista registros nas pastas de `dados/`, valida cada um contra o lexicon correspondente e protege contra nomes de arquivo perigosos. É onde a lista de coleções (`COLECOES`) é definida. |
-| `teste/` | Testes automatizados, rodados com `pytest`. Usam uma pasta temporária, então não apagam nem alteram dados. |
-| `limpar_dados.py` | Apaga o conteúdo de `dados/`. Rodado direto, pede que se digite `APAGAR` para confirmar. Também exporta a função `limpar_dados()`, que tem um teste em `teste/test_repositorio.py`. |
-
-Para apagar os dados manualmente:
-
-```bash
-python limpar_dados.py
-```
+| `tython/contas.py` | Contas, senhas (como *hash*), sessões e convites, gravados em `dados/privado/`. Rodado com `python -m tython.contas` (é o que o `make conta` faz), cria uma conta pelo terminal. |
+| `teste/` | Testes automatizados, rodados com `make test`. Usam uma pasta temporária, então não apagam nem alteram dados. |
 
 ### `tython/lexicons/`
 
@@ -226,13 +209,13 @@ Tipos de campo que o validador entende hoje: `object`, `string` (com `maxLength`
 
 | Coleção | Onde fica | Lexicon | O que guarda |
 |---|---|---|---|
-| `conhecimentos` | `dados/conhecimentos/<chave>.json` | `conhecimento` | Um conhecimento, compartilhado por toda a comunidade (ex.: OpenSCAD). |
-| `aprender` | `dados/usuarios/<usuario>/aprender/<chave>.json` | `interesse` | Uma pessoa quer aprender um conhecimento. |
-| `ensinar` | `dados/usuarios/<usuario>/ensinar/<chave>.json` | `interesse` | Uma pessoa pode ensinar um conhecimento. |
+| `conhecimentos` | `dados/publico/conhecimentos/<chave>.json` | `conhecimento` | Um conhecimento, compartilhado por toda a comunidade (ex.: OpenSCAD). |
+| `aprender` | `dados/publico/usuarios/<usuario>/aprender/<chave>.json` | `interesse` | Uma pessoa quer aprender um conhecimento. |
+| `ensinar` | `dados/publico/usuarios/<usuario>/ensinar/<chave>.json` | `interesse` | Uma pessoa pode ensinar um conhecimento. |
 
-Como ler um caminho: em `dados/usuarios/ana/ensinar/openscad.json`, a coleção é `ensinar`, o usuário é `ana` e a chave (que é também o nome do conhecimento) é `openscad`.
+Como ler um caminho: em `dados/publico/usuarios/ana/ensinar/openscad.json`, a coleção é `ensinar`, o usuário é `ana` e a chave (que é também o nome do conhecimento) é `openscad`.
 
-Exemplo de registro (`dados/usuarios/ana/ensinar/openscad.json`):
+Exemplo de registro (`dados/publico/usuarios/ana/ensinar/openscad.json`):
 
 ```json
 {
@@ -250,8 +233,8 @@ O `$type` é preenchido automaticamente com o `id` do lexicon, para cada arquivo
 - Uma pessoa pode ter o mesmo conhecimento em `aprender` e em `ensinar`: os dois registros são independentes, e cada pasta guarda exatamente o que a pessoa declarou.
 - Datas seguem o formato `AAAA-MM-DDTHH:MM:SSZ`, em UTC.
 - Cada arquivo é gravado primeiro num `.tmp` e depois renomeado, para que uma queda de energia nunca deixe um JSON cortado pela metade.
-- Por enquanto `dados/` é versionada no git, como exemplo funcional. Quando o Tython for usado com pessoas reais, ela deve deixar de ser versionada.
+- O conteúdo de `dados/` não vai para o git. Para ter dados de exemplo, use `make demo`.
 
-### `privado/` (futuro)
+### `dados/privado/`
 
-Reservada para contas e senhas (sempre como *hash*, nunca em texto puro). Está no `.gitignore` e **nunca deve ser publicada**. Ainda não existe no repositório porque o git não registra pastas vazias.
+Guarda as contas (`contas/`, com a senha sempre como *hash*, nunca em texto puro) e as sessões de login (`sessoes/`). Está no `.gitignore` e **nunca deve ser publicada**.
