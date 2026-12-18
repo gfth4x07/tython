@@ -92,9 +92,9 @@ def test_pagina_recusa(cliente):
     assert cliente.get("/ui/conhecimentos/chave_invalida").status_code == 400
 
 
-def test_pagina_inicial_lista_conhecimentos(cliente, pasta_dados):
+def test_lista_de_conhecimentos(cliente, pasta_dados):
     """DADO dois conhecimentos, um deles com pessoas interessadas
-    QUANDO alguém SEM LOGIN abre a página inicial
+    QUANDO alguém SEM LOGIN abre /ui/conhecimentos
     ENTÃO ela lista os dois, com link para a página de cada um, a descrição e as contagens"""
     # preparação
     salvar_registro("conhecimentos", "openscad", {
@@ -106,7 +106,7 @@ def test_pagina_inicial_lista_conhecimentos(cliente, pasta_dados):
     _interesse("ensinar", "carla")
 
     # execução
-    resposta = cliente.get("/")
+    resposta = cliente.get("/ui/conhecimentos")
 
     # verificação
     html = resposta.text
@@ -120,36 +120,40 @@ def test_pagina_inicial_lista_conhecimentos(cliente, pasta_dados):
     assert "0 querem aprender" in solda and "0 podem ensinar" in solda
 
 
-def test_endereco_antigo_da_lista_redireciona(cliente):
-    """DADO alguém com o endereço antigo da lista salvo
-    QUANDO abre /ui/conhecimentos
-    ENTÃO é redirecionado para a página inicial"""
-    resposta = cliente.get("/ui/conhecimentos", follow_redirects=False)
-    assert resposta.status_code == 301
-    assert resposta.headers["location"] == "/"
-
-
-def test_pagina_inicial_vazia(cliente):
-    """DADO uma pasta de dados vazia
-    QUANDO a página inicial é aberta
-    ENTÃO ela avisa que ainda não há conhecimentos"""
+def test_raiz_nao_existe(cliente):
+    """DADO que a lista de conhecimentos fica em /ui/conhecimentos
+    QUANDO alguém abre o endereço "/"
+    ENTÃO o servidor responde 404 com a página de erro em HTML"""
     # execução
     resposta = cliente.get("/")
+
+    # verificação
+    assert resposta.status_code == 404
+    assert resposta.headers["content-type"].startswith("text/html")
+    assert "Voltar para o início" in resposta.text
+
+
+def test_lista_vazia(cliente):
+    """DADO uma pasta de dados vazia
+    QUANDO /ui/conhecimentos é aberta
+    ENTÃO ela avisa que ainda não há conhecimentos"""
+    # execução
+    resposta = cliente.get("/ui/conhecimentos")
 
     # verificação
     assert resposta.status_code == 200
     assert "Nenhum conhecimento cadastrado ainda." in resposta.text
 
 
-def test_pagina_inicial_escapa_html(cliente, pasta_dados):
+def test_lista_escapa_html(cliente, pasta_dados):
     """DADO um conhecimento cujo nome contém HTML
-    QUANDO a página inicial é aberta
+    QUANDO /ui/conhecimentos é aberta
     ENTÃO o HTML aparece como texto e não é executado"""
     # preparação
     salvar_registro("conhecimentos", "xss", {"nome": "<script>alert(1)</script>", "criadoEm": DATA})
 
     # execução
-    html = cliente.get("/").text
+    html = cliente.get("/ui/conhecimentos").text
 
     # verificação
     assert "<script>alert(1)</script>" not in html
@@ -158,14 +162,14 @@ def test_pagina_inicial_escapa_html(cliente, pasta_dados):
 
 def test_navbar_sem_login(cliente):
     """DADO alguém sem login
-    QUANDO abre a página inicial
+    QUANDO abre /ui/conhecimentos
     ENTÃO a navbar tem o link para o início e não mostra usuário logado"""
     # execução
-    html = cliente.get("/").text
+    html = cliente.get("/ui/conhecimentos").text
 
     # verificação
     assert "<nav>" in html
-    assert '<a href="/">Tython</a>' in html
+    assert '<a href="/ui/conhecimentos">Tython</a>' in html
     assert '<a href="/ui/login">Entrar</a>' in html
     assert "Logado como" not in html
 
@@ -179,7 +183,7 @@ def test_navbar_com_login(logar, conhecimento_openscad):
     cliente = logar("ana", "senha-da-ana-1")
 
     # execução e verificação
-    for url in ("/", "/ui/conhecimentos/openscad"):
+    for url in ("/ui/conhecimentos", "/ui/conhecimentos/openscad"):
         assert "Logado como <strong>ana</strong>" in cliente.get(url).text
 
 
@@ -187,9 +191,9 @@ def test_navbar_com_login(logar, conhecimento_openscad):
 
 def test_navbar_mostra_login_sem_sessao(cliente):
     """DADO alguém sem login
-    QUANDO abre a página inicial
+    QUANDO abre /ui/conhecimentos
     ENTÃO a navbar oferece o link de Entrar e não o botão de Sair"""
-    html = cliente.get("/").text
+    html = cliente.get("/ui/conhecimentos").text
     assert '<a href="/ui/login">Entrar</a>' in html
     assert "Sair" not in html
 
@@ -217,8 +221,8 @@ def test_login_pelo_formulario(cliente):
 
     # verificação
     assert resposta.status_code == 303
-    assert resposta.headers["location"] == "/"
-    html = cliente.get("/").text
+    assert resposta.headers["location"] == "/ui/conhecimentos"
+    html = cliente.get("/ui/conhecimentos").text
     assert "Logado como <strong>ana</strong>" in html
     assert "Sair" in html and '<a href="/ui/login">Entrar</a>' not in html
     assert cliente.get("/eu").json()["usuario"] == "ana"
@@ -255,7 +259,7 @@ def test_pagina_login_ja_logado(logar):
 
     # verificação
     assert resposta.status_code == 303
-    assert resposta.headers["location"] == "/"
+    assert resposta.headers["location"] == "/ui/conhecimentos"
 
 
 def test_logout_pela_navbar(logar):
@@ -271,8 +275,8 @@ def test_logout_pela_navbar(logar):
 
     # verificação
     assert resposta.status_code == 303
-    assert resposta.headers["location"] == "/"
-    assert '<a href="/ui/login">Entrar</a>' in cliente.get("/").text
+    assert resposta.headers["location"] == "/ui/conhecimentos"
+    assert '<a href="/ui/login">Entrar</a>' in cliente.get("/ui/conhecimentos").text
     assert cliente.get("/eu").status_code == 401
 
 
@@ -280,7 +284,7 @@ def test_botao_tema_em_todas_as_paginas(cliente, conhecimento_openscad):
     """DADO alguém sem login
     QUANDO abre qualquer página da interface
     ENTÃO a navbar tem o botão de alternar o modo claro/escuro, antes do Login"""
-    for url in ("/", "/ui/login", "/ui/conhecimentos/openscad"):
+    for url in ("/ui/conhecimentos", "/ui/login", "/ui/conhecimentos/openscad"):
         html = cliente.get(url).text
         assert 'id="alternar-tema"' in html
         assert html.index('id="alternar-tema"') < html.index('href="/ui/login"')

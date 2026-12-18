@@ -56,7 +56,7 @@ class Pessoa(HttpUser):
 
     @task(5)
     def pagina_inicial(self):
-        self.client.get("/")
+        self.client.get("/ui/conhecimentos")
 
     @task(4)
     def pagina_conhecimento(self):

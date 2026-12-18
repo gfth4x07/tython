@@ -88,7 +88,7 @@ def montar_perfil(nome):
 def destino_apos_login(usuario):
     if contas.ler_conta(usuario)["precisaTrocarSenha"]:
         return "/ui/trocar-senha"
-    return "/"
+    return "/ui/conhecimentos"
 
 
 def pagina(request, nome_do_modelo, contexto=None, status=200):
@@ -129,8 +129,8 @@ def contexto_formulario(titulo, acao, voltar, nome="", descricao="", tags="", er
 
 # ---------- Páginas públicas ----------
 
-@router.get("/", response_class=HTMLResponse)
-def pagina_inicial(request: Request):
+@router.get("/ui/conhecimentos", response_class=HTMLResponse)
+def pagina_lista(request: Request):
     """Página PÚBLICA: todos os conhecimentos, com quantos querem aprender / podem ensinar."""
     conhecimentos = {
         chave: {
@@ -141,12 +141,6 @@ def pagina_inicial(request: Request):
         for chave, registro in listar_registros("conhecimentos").items()
     }
     return pagina(request, "conhecimentos.html", {"conhecimentos": conhecimentos})
-
-
-@router.get("/ui/conhecimentos")
-def pagina_lista_antiga():
-    """Endereço antigo da lista: agora ela é a página inicial."""
-    return RedirectResponse("/", status_code=301)
 
 
 @router.get("/ui/conhecimentos/{chave}", response_class=HTMLResponse)
@@ -225,7 +219,7 @@ def fazer_login(request: Request, usuario: str = Form(...), senha: str = Form(..
 
 @router.post("/ui/logout")
 def fazer_logout(request: Request):
-    resposta = RedirectResponse("/", status_code=303)
+    resposta = RedirectResponse("/ui/conhecimentos", status_code=303)
     contas.apagar_cookie_sessao(request, resposta)
     return resposta
 
@@ -255,7 +249,7 @@ def fazer_troca_de_senha(request: Request, usuario: str = Depends(exigir_login),
         return pagina_trocar_senha(request, usuario, "A senha atual está incorreta", 401)
     except ErroConta as e:
         return pagina_trocar_senha(request, usuario, str(e), 400)
-    return RedirectResponse("/", status_code=303)
+    return RedirectResponse("/ui/conhecimentos", status_code=303)
 
 # ---------- Criar conhecimento (exige login) ----------
 
@@ -265,7 +259,7 @@ def formulario_novo(request: Request):
     return pagina(request, "formulario_conhecimento.html", contexto_formulario(
         titulo="Novo conhecimento",
         acao="/ui/novo-conhecimento",
-        voltar="/",
+        voltar="/ui/conhecimentos",
     ))
 
 
@@ -277,7 +271,7 @@ def criar_conhecimento(request: Request, nome: str = Form(""),
     def refazer(erro, status):
         return pagina(request, "formulario_conhecimento.html", contexto_formulario(
             titulo="Novo conhecimento", acao="/ui/novo-conhecimento",
-            voltar="/",
+            voltar="/ui/conhecimentos",
             nome=nome, descricao=descricao, tags=tags, erro=erro,
         ), status=status)
 
