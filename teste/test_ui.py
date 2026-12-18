@@ -177,14 +177,14 @@ def test_navbar_sem_login(cliente):
 def test_navbar_com_login(logar, conhecimento_openscad):
     """DADO que "ana" está logada
     QUANDO abre qualquer página da interface
-    ENTÃO a navbar mostra o nome dela"""
+    ENTÃO a navbar mostra o nome dela com um link para /ui/eu"""
     # preparação
     contas.criar_conta("ana", "senha-da-ana-1")
     cliente = logar("ana", "senha-da-ana-1")
 
     # execução e verificação
     for url in ("/ui/conhecimentos", "/ui/conhecimentos/openscad"):
-        assert "Logado como <strong>ana</strong>" in cliente.get(url).text
+        assert 'Logado como <a href="/ui/eu"><strong>ana</strong></a>' in cliente.get(url).text
 
 
 # ---------- Login / logout ----------
@@ -223,7 +223,7 @@ def test_login_pelo_formulario(cliente):
     assert resposta.status_code == 303
     assert resposta.headers["location"] == "/ui/conhecimentos"
     html = cliente.get("/ui/conhecimentos").text
-    assert "Logado como <strong>ana</strong>" in html
+    assert 'Logado como <a href="/ui/eu"><strong>ana</strong></a>' in html
     assert "Sair" in html and '<a href="/ui/login">Entrar</a>' not in html
     assert cliente.get("/eu").json()["usuario"] == "ana"
 

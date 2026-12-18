@@ -44,7 +44,7 @@
           </svg>
         </button>
         {% if usuario %}
-        Logado como <strong>{{ usuario }}</strong>
+        Logado como <a href="/ui/eu"><strong>{{ usuario }}</strong></a>
         <form method="post" action="/ui/logout">
           <button type="submit">Sair</button>
         </form>
