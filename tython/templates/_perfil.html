@@ -1,6 +1,26 @@
-{% if perfil.mestre %}
-<p>Convidado por: {{ perfil.mestre }}</p>
-{% endif %}
+<div class="colunas">
+  <section id="mestre">
+    <h2>Mestre</h2>
+    {% if perfil.mestre %}
+    <p><a href="/ui/usuarios/{{ perfil.mestre }}">{{ perfil.mestre }}</a></p>
+    {% else %}
+    <p>Nenhum: conta fundadora.</p>
+    {% endif %}
+  </section>
+
+  <section id="padawans">
+    <h2>Padawans</h2>
+    {% if perfil.padawans %}
+    <ul>
+      {% for p in perfil.padawans %}
+      <li><a href="/ui/usuarios/{{ p }}">{{ p }}</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>Ninguém por enquanto.</p>
+    {% endif %}
+  </section>
+</div>
 
 <div class="colunas">
   <section id="aprender">

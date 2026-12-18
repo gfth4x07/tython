@@ -1,7 +1,9 @@
 from typing import List, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.exception_handlers import http_exception_handler
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
 from tython import ui
@@ -15,6 +17,16 @@ from tython.repositorio import (
 
 app = FastAPI(title="Tython")
 app.include_router(ui.router)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def pagina_404(request: Request, exc: StarletteHTTPException):
+    """404 em HTML para a interface (/ e /ui/...); a API continua respondendo JSON."""
+    caminho = request.url.path
+    if exc.status_code == 404 and (caminho == "/" or caminho.startswith("/ui/")):
+        detalhe = exc.detail if exc.detail != "Not Found" else "Esta página não existe."
+        return ui.pagina(request, "404.html", {"detalhe": detalhe}, status=404)
+    return await http_exception_handler(request, exc)
 
 COOKIE_SESSAO = contas.COOKIE_SESSAO
 
@@ -69,14 +81,7 @@ def login(dados: Login, response: Response):
     except ErroLogin as e:
         raise HTTPException(status_code=401, detail=str(e))
 
-    token = contas.criar_sessao(usuario)
-    response.set_cookie(
-        key=COOKIE_SESSAO,
-        value=token,
-        max_age=int(contas.SESSAO_DURACAO.total_seconds()),
-        httponly=True,    # o JavaScript da página não consegue ler este cookie
-        samesite="lax",   # não é enviado em pedidos disparados por outros sites
-    )
+    contas.gravar_cookie_sessao(response, usuario)
     return {
         "usuario": usuario,
         "precisaTrocarSenha": contas.ler_conta(usuario)["precisaTrocarSenha"],
@@ -85,8 +90,7 @@ def login(dados: Login, response: Response):
 
 @app.post("/logout")
 def logout(request: Request, response: Response):
-    contas.encerrar_sessao(request.cookies.get(COOKIE_SESSAO))
-    response.delete_cookie(COOKIE_SESSAO)
+    contas.apagar_cookie_sessao(request, response)
     return {"mensagem": "Sessão encerrada"}
 
 
@@ -139,11 +143,6 @@ class NovoConhecimento(BaseModel):
     nome: str
     descricao: Optional[str] = None
     tags: List[str] = []
-
-
-@app.get("/")
-def inicio():
-    return {"mensagem": "Olá, Tython!"}
 
 
 @app.get("/conhecimentos")

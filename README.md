@@ -64,13 +64,13 @@ make test
 
 Deve terminar com `passed` e nenhum `failed`. Os testes usam uma pasta temporária e não mexem nos dados do projeto.
 
-**4. (Opcional) Carregue os dados demo** (contas `ana`, `bruno` e `carla`, mais alguns conhecimentos). Só funciona com `dados/` vazia:
+**4. (Opcional) Carregue os dados demo** (~150 contas numa árvore de convites, mais alguns conhecimentos). Só funciona com `dados/` vazia:
 
 ```bash
 make demo
 ```
 
-Senhas das contas demo: `ana` → `demo-ana-123`, `bruno` → `demo-bruno-123`, `carla` → `demo-carla-123`.
+Senhas das contas demo: `ana` → `demo-ana-123`, `bruno` → `demo-bruno-123`, `carla` → `demo-carla-123`; todas as outras (ex.: `prof-silvio`, `joao`) → `demo-123456`.
 
 **5. Inicie o servidor:**
 
@@ -122,6 +122,7 @@ E reinicie o servidor. O `make setup` instala dependências novas, se houver.
 | `make run` | Inicia o servidor na porta 8000. |
 | `make dev` | Igual ao `make run`, mas reinicia a cada alteração de código. |
 | `make test` | Roda os testes automatizados. |
+| `make carga` | Abre o dashboard do Locust (http://localhost:8089) para teste de carga contra um servidor já rodando com os dados demo (grava interesses, conhecimentos e contas nos dados dele). Ajuste com `usuarios=100 tempo=2m host=http://192.168.0.10:8000`. |
 | `make demo` | Carrega os dados demo (`dados-demo.tar.gz`) em `dados/`. Recusa se `dados/` não estiver vazia. |
 | `make conta` | Cria uma conta, pedindo usuário e senha no terminal. |
 | `make limpar` | Apaga **tudo** em `dados/`, contas incluídas. Pede que se digite `APAGAR` para confirmar. |

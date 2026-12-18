@@ -1,3 +1,4 @@
+from tython import contas
 from tython.repositorio import salvar_registro
 
 DATA = "2026-01-01T00:00:00Z"
@@ -32,6 +33,26 @@ def test_pagina_conhecimento_e_publica(cliente, pasta_dados):
     antes_de_ensinar, depois = html.split('id="ensinar"')
     assert "ana" in antes_de_ensinar and "bruno" not in antes_de_ensinar
     assert "bruno" in depois and "ana" not in depois
+
+
+def test_pagina_conhecimento_liga_pessoas(logar, cliente, conhecimento_openscad):
+    """DADO que ana quer aprender e bruno pode ensinar OpenSCAD
+    QUANDO a página do conhecimento é aberta
+    ENTÃO todos, logados ou não, veem os nomes como links para a página de cada pessoa"""
+    # preparação
+    contas.criar_conta("carla", "senha-da-carla")
+    _interesse("aprender", "ana")
+    _interesse("ensinar", "bruno")
+    logado = logar("carla", "senha-da-carla")
+
+    # execução
+    html_logado = logado.get("/ui/conhecimentos/openscad").text
+    html_anonimo = cliente.get("/ui/conhecimentos/openscad").text
+
+    # verificação
+    for html in (html_logado, html_anonimo):
+        assert '<a href="/ui/usuarios/ana">ana</a>' in html
+        assert '<a href="/ui/usuarios/bruno">bruno</a>' in html
 
 
 def test_pagina_sem_pessoas(cliente, conhecimento_openscad):
@@ -69,3 +90,337 @@ def test_pagina_recusa(cliente):
     ENTÃO o servidor responde 404 ou 400"""
     assert cliente.get("/ui/conhecimentos/nao-existe").status_code == 404
     assert cliente.get("/ui/conhecimentos/chave_invalida").status_code == 400
+
+
+def test_pagina_inicial_lista_conhecimentos(cliente, pasta_dados):
+    """DADO dois conhecimentos, um deles com pessoas interessadas
+    QUANDO alguém SEM LOGIN abre a página inicial
+    ENTÃO ela lista os dois, com link para a página de cada um, a descrição e as contagens"""
+    # preparação
+    salvar_registro("conhecimentos", "openscad", {
+        "nome": "OpenSCAD", "descricao": "Modelagem 3D usando código", "criadoEm": DATA,
+    })
+    salvar_registro("conhecimentos", "solda", {"nome": "Solda", "criadoEm": DATA})
+    _interesse("aprender", "ana")
+    _interesse("aprender", "bruno")
+    _interesse("ensinar", "carla")
+
+    # execução
+    resposta = cliente.get("/")
+
+    # verificação
+    html = resposta.text
+    assert resposta.status_code == 200
+    assert resposta.headers["content-type"].startswith("text/html")
+    assert '<a href="/ui/conhecimentos/openscad">OpenSCAD</a>' in html
+    assert '<a href="/ui/conhecimentos/solda">Solda</a>' in html
+    assert "Modelagem 3D usando código" in html
+    openscad, solda = html.split("/ui/conhecimentos/solda")
+    assert "2 querem aprender" in openscad and "1 podem ensinar" in openscad
+    assert "0 querem aprender" in solda and "0 podem ensinar" in solda
+
+
+def test_endereco_antigo_da_lista_redireciona(cliente):
+    """DADO alguém com o endereço antigo da lista salvo
+    QUANDO abre /ui/conhecimentos
+    ENTÃO é redirecionado para a página inicial"""
+    resposta = cliente.get("/ui/conhecimentos", follow_redirects=False)
+    assert resposta.status_code == 301
+    assert resposta.headers["location"] == "/"
+
+
+def test_pagina_inicial_vazia(cliente):
+    """DADO uma pasta de dados vazia
+    QUANDO a página inicial é aberta
+    ENTÃO ela avisa que ainda não há conhecimentos"""
+    # execução
+    resposta = cliente.get("/")
+
+    # verificação
+    assert resposta.status_code == 200
+    assert "Nenhum conhecimento cadastrado ainda." in resposta.text
+
+
+def test_pagina_inicial_escapa_html(cliente, pasta_dados):
+    """DADO um conhecimento cujo nome contém HTML
+    QUANDO a página inicial é aberta
+    ENTÃO o HTML aparece como texto e não é executado"""
+    # preparação
+    salvar_registro("conhecimentos", "xss", {"nome": "<script>alert(1)</script>", "criadoEm": DATA})
+
+    # execução
+    html = cliente.get("/").text
+
+    # verificação
+    assert "<script>alert(1)</script>" not in html
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+
+
+def test_navbar_sem_login(cliente):
+    """DADO alguém sem login
+    QUANDO abre a página inicial
+    ENTÃO a navbar tem o link para o início e não mostra usuário logado"""
+    # execução
+    html = cliente.get("/").text
+
+    # verificação
+    assert "<nav>" in html
+    assert '<a href="/">Tython</a>' in html
+    assert '<a href="/ui/login">Entrar</a>' in html
+    assert "Logado como" not in html
+
+
+def test_navbar_com_login(logar, conhecimento_openscad):
+    """DADO que "ana" está logada
+    QUANDO abre qualquer página da interface
+    ENTÃO a navbar mostra o nome dela"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    cliente = logar("ana", "senha-da-ana-1")
+
+    # execução e verificação
+    for url in ("/", "/ui/conhecimentos/openscad"):
+        assert "Logado como <strong>ana</strong>" in cliente.get(url).text
+
+
+# ---------- Login / logout ----------
+
+def test_navbar_mostra_login_sem_sessao(cliente):
+    """DADO alguém sem login
+    QUANDO abre a página inicial
+    ENTÃO a navbar oferece o link de Entrar e não o botão de Sair"""
+    html = cliente.get("/").text
+    assert '<a href="/ui/login">Entrar</a>' in html
+    assert "Sair" not in html
+
+
+def test_pagina_login(cliente):
+    """DADO alguém sem login
+    QUANDO abre /ui/login
+    ENTÃO vê o formulário com usuário e senha"""
+    resposta = cliente.get("/ui/login")
+    assert resposta.status_code == 200
+    assert 'name="usuario"' in resposta.text
+    assert 'name="senha"' in resposta.text and 'type="password"' in resposta.text
+
+
+def test_login_pelo_formulario(cliente):
+    """DADO que a conta "ana" existe
+    QUANDO ela envia o formulário com a senha certa
+    ENTÃO vai para a lista de conhecimentos, logada, e a navbar troca Entrar por Sair"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+
+    # execução
+    resposta = cliente.post("/ui/login", data={"usuario": "ana", "senha": "senha-da-ana-1"},
+                            follow_redirects=False)
+
+    # verificação
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/"
+    html = cliente.get("/").text
+    assert "Logado como <strong>ana</strong>" in html
+    assert "Sair" in html and '<a href="/ui/login">Entrar</a>' not in html
+    assert cliente.get("/eu").json()["usuario"] == "ana"
+
+
+def test_login_pelo_formulario_senha_errada(cliente):
+    """DADO que a conta "ana" existe
+    QUANDO o formulário é enviado com a senha errada ou um usuário que não existe
+    ENTÃO a página de login volta com a mesma mensagem de erro e ninguém fica logado"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+
+    for dados in ({"usuario": "ana", "senha": "errada"}, {"usuario": "zeca", "senha": "x"}):
+        # execução
+        resposta = cliente.post("/ui/login", data=dados)
+
+        # verificação
+        assert resposta.status_code == 401
+        assert "Usuário ou senha incorretos." in resposta.text
+        assert f'value="{dados["usuario"]}"' in resposta.text
+        assert cliente.get("/eu").status_code == 401
+
+
+def test_pagina_login_ja_logado(logar):
+    """DADO que "ana" está logada
+    QUANDO abre /ui/login
+    ENTÃO é mandada para a lista de conhecimentos"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    cliente = logar("ana", "senha-da-ana-1")
+
+    # execução
+    resposta = cliente.get("/ui/login", follow_redirects=False)
+
+    # verificação
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/"
+
+
+def test_logout_pela_navbar(logar):
+    """DADO que "ana" está logada
+    QUANDO usa o botão Sair
+    ENTÃO a sessão acaba e a navbar volta a mostrar Entrar"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    cliente = logar("ana", "senha-da-ana-1")
+
+    # execução
+    resposta = cliente.post("/ui/logout", follow_redirects=False)
+
+    # verificação
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/"
+    assert '<a href="/ui/login">Entrar</a>' in cliente.get("/").text
+    assert cliente.get("/eu").status_code == 401
+
+
+def test_botao_tema_em_todas_as_paginas(cliente, conhecimento_openscad):
+    """DADO alguém sem login
+    QUANDO abre qualquer página da interface
+    ENTÃO a navbar tem o botão de alternar o modo claro/escuro, antes do Login"""
+    for url in ("/", "/ui/login", "/ui/conhecimentos/openscad"):
+        html = cliente.get(url).text
+        assert 'id="alternar-tema"' in html
+        assert html.index('id="alternar-tema"') < html.index('href="/ui/login"')
+
+
+# ---------- Árvore de convites ----------
+
+def test_arvore_publica(cliente):
+    """DADO que ana convidou bruno
+    QUANDO alguém sem login abre /ui/convites
+    ENTÃO vê a árvore, com o link no menu e sem nenhum nome destacado"""
+    contas.criar_conta("ana", "senha-da-ana-1")
+    contas.convidar("ana", "bruno")
+    resposta = cliente.get("/ui/convites", follow_redirects=False)
+    assert resposta.status_code == 200
+    assert '<a href="/ui/convites">Convites</a>' in resposta.text
+    assert '<a href="/ui/usuarios/ana"' in resposta.text
+    assert '<a href="/ui/usuarios/bruno"' in resposta.text
+    assert 'class="nome eu"' not in resposta.text
+
+
+def test_arvore_mostra_quem_convidou_quem(logar):
+    """DADO que ana convidou bruno, bruno convidou carla, e davi foi criado pelo terminal
+    QUANDO ana abre /ui/convites
+    ENTÃO carla aparece dentro do galho de bruno, que está dentro do de ana, e davi é outra raiz"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    contas.criar_conta("davi", "senha-do-davi-1")
+    contas.criar_conta("bruno", "senha-do-bruno", mestre="ana")
+    contas.criar_conta("carla", "senha-da-carla", mestre="bruno")
+    cliente = logar("ana", "senha-da-ana-1")
+
+    # execução
+    resposta = cliente.get("/ui/convites")
+
+    # verificação
+    html = resposta.text
+    assert resposta.status_code == 200
+    assert "4 pessoas" in html
+    raizes = contas.arvore_de_convites()
+    assert [r["usuario"] for r in raizes] == ["ana", "davi"]
+    assert raizes[0]["total"] == 2
+    assert raizes[0]["filhos"][0]["filhos"][0]["usuario"] == "carla"
+    galho_ana = html.split('data-usuario="ana"')[1].split('data-usuario="davi"')[0]
+    assert 'data-usuario="bruno"' in galho_ana and 'data-usuario="carla"' in galho_ana
+    assert '<a href="/ui/usuarios/carla"' in galho_ana        # folha
+    assert '<a href="/ui/usuarios/ana"' in html               # galho
+
+
+def test_arvore_aguenta_ciclo_e_arvore_funda(logar, pasta_privado):
+    """DADO uma corrente de 300 convites e duas contas editadas à mão formando um ciclo
+    QUANDO a página é aberta
+    ENTÃO ela carrega sem erro e mostra todo mundo"""
+    # preparação
+    contas.criar_conta("u0", "senha-do-u0-1")
+    for i in range(1, 300):
+        contas.criar_conta(f"u{i}", "senha-qualquer", mestre=f"u{i - 1}")
+    contas.criar_conta("x", "senha-do-x-1", mestre="y")
+    contas.criar_conta("y", "senha-do-y-1", mestre="x")
+    cliente = logar("u299", "senha-qualquer")
+
+    # execução
+    resposta = cliente.get("/ui/convites")
+
+    # verificação
+    assert resposta.status_code == 200
+    assert "302 pessoas" in resposta.text
+    assert resposta.text.count("<summary><a") == 299 + 1
+
+
+# ---------- Página de usuário ----------
+
+def test_pagina_pessoa_publica(cliente):
+    """DADO alguém sem login
+    QUANDO abre /ui/usuarios/ana
+    ENTÃO vê o perfil de ana normalmente"""
+    contas.criar_conta("ana", "senha-da-ana-1")
+    resposta = cliente.get("/ui/usuarios/ana", follow_redirects=False)
+    assert resposta.status_code == 200
+    assert "ana" in resposta.text
+
+
+def test_pagina_pessoa(logar, pasta_dados):
+    """DADO que ana convidou bruno, bruno convidou carla e davi,
+    e bruno sabe OpenSCAD e quer aprender Solda
+    QUANDO ana abre /ui/usuarios/bruno
+    ENTÃO vê o nome, o mestre, os padawans, os conhecimentos e os interesses dele"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    contas.criar_conta("bruno", "senha-do-bruno", mestre="ana")
+    contas.criar_conta("carla", "senha-da-carla", mestre="bruno")
+    contas.criar_conta("davi", "senha-do-davi-1", mestre="bruno")
+    salvar_registro("conhecimentos", "openscad", {"nome": "OpenSCAD", "criadoEm": DATA})
+    salvar_registro("conhecimentos", "solda", {"nome": "Solda", "criadoEm": DATA})
+    _interesse("ensinar", "bruno", "openscad")
+    _interesse("aprender", "bruno", "solda")
+    cliente = logar("ana", "senha-da-ana-1")
+
+    # execução
+    resposta = cliente.get("/ui/usuarios/bruno")
+
+    # verificação
+    html = resposta.text
+    assert resposta.status_code == 200
+    assert "<h1>bruno</h1>" in html
+    mestre = html.split('id="mestre"')[1].split('id="padawans"')[0]
+    assert '<a href="/ui/usuarios/ana">ana</a>' in mestre
+    padawans = html.split('id="padawans"')[1].split('id="aprender"')[0]
+    assert '<a href="/ui/usuarios/carla">carla</a>' in padawans
+    assert '<a href="/ui/usuarios/davi">davi</a>' in padawans
+    aprender, ensinar = html.split('id="aprender"')[1].split('id="ensinar"')
+    assert '<a href="/ui/conhecimentos/openscad">OpenSCAD</a>' in ensinar
+    assert '<a href="/ui/conhecimentos/solda">Solda</a>' in aprender
+
+
+def test_pagina_pessoa_vazia_e_inexistente(logar):
+    """DADO que ana foi criada pelo terminal e não marcou nada
+    QUANDO abre a própria página e a de alguém que não existe
+    ENTÃO a dela avisa que está tudo vazio e a outra dá 404"""
+    contas.criar_conta("ana", "senha-da-ana-1")
+    cliente = logar("ana", "senha-da-ana-1")
+
+    html = cliente.get("/ui/usuarios/ana").text
+    assert "Nenhum: conta fundadora." in html
+    assert "Ninguém por enquanto." in html
+    assert html.count("Nada por enquanto.") == 2
+    assert cliente.get("/ui/usuarios/zeca").status_code == 404
+    assert cliente.get("/ui/usuarios/Inv_alido").status_code == 404
+
+
+def test_pagina_404(cliente):
+    """DADO uma pasta de dados vazia
+    QUANDO se abre uma página da interface que não existe
+    ENTÃO o servidor responde 404 com uma página HTML; a API segue em JSON"""
+    for caminho in ("/ui/nao-existe", "/ui/pessoas", "/ui/conhecimentos/nao-existe"):
+        resposta = cliente.get(caminho)
+        assert resposta.status_code == 404
+        assert resposta.headers["content-type"].startswith("text/html")
+        assert "Voltar para o início" in resposta.text
+
+    resposta = cliente.get("/conhecimentos/nao-existe")
+    assert resposta.status_code == 404
+    assert resposta.headers["content-type"].startswith("application/json")

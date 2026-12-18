@@ -14,10 +14,15 @@
   {% for chave, c in conhecimentos.items() %}
   <li>
     <a href="/ui/conhecimentos/{{ chave }}">{{ c.nome }}</a>{% if c.descricao %} — {{ c.descricao }}{% endif %}
+    · {{ c.aprender }} querem aprender · {{ c.ensinar }} podem ensinar
   </li>
   {% endfor %}
 </ul>
 {% else %}
 <p>Nenhum conhecimento cadastrado ainda.</p>
+{% endif %}
+
+{% if commit %}
+<footer style="margin-top: 6rem"><small>Versão: {{ commit }}</small></footer>
 {% endif %}
 {% endblock %}

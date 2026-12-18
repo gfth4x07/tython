@@ -3,6 +3,7 @@
 {% block titulo %}{{ conhecimento.nome }} · Tython{% endblock %}
 
 {% block conteudo %}
+{# Links para as pessoas só para quem está logado: a página delas exige login. #}
 <h1>{{ conhecimento.nome }}</h1>
 
 {% if usuario %}
@@ -23,7 +24,7 @@
   <section id="aprender">
     <h2>Querem aprender</h2>
     {% if aprender %}
-    <ul>{% for pessoa in aprender %}<li>{{ pessoa }}</li>{% endfor %}</ul>
+    <ul>{% for pessoa in aprender %}<li><a href="/ui/usuarios/{{ pessoa }}">{{ pessoa }}</a></li>{% endfor %}</ul>
     {% else %}
     <p>Ninguém por enquanto.</p>
     {% endif %}
@@ -32,7 +33,7 @@
   <section id="ensinar">
     <h2>Podem ensinar</h2>
     {% if ensinar %}
-    <ul>{% for pessoa in ensinar %}<li>{{ pessoa }}</li>{% endfor %}</ul>
+    <ul>{% for pessoa in ensinar %}<li><a href="/ui/usuarios/{{ pessoa }}">{{ pessoa }}</a></li>{% endfor %}</ul>
     {% else %}
     <p>Ninguém por enquanto.</p>
     {% endif %}

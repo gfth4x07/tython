@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block titulo %}Convites · Tython{% endblock %}
+
+{% block estilo %}
+<style>
+  /* Cada nível recua pouco e ganha uma linha-guia: cabe fundo no celular. */
+  #arvore, #arvore ul { list-style: none; margin: 0; padding: 0; }
+  #arvore ul { margin-left: .4rem; padding-left: .6rem; border-left: 1px solid var(--borda); }
+  #arvore li { padding: .15rem 0; }
+  #arvore summary { cursor: pointer; list-style: none; }
+  #arvore summary::-webkit-details-marker { display: none; }
+  /* Setinha própria, maior e com área de clique larga (o nome é um link,
+     então abrir/fechar o galho depende dela). */
+  #arvore summary::before {
+    content: "▸"; display: inline-block; width: 2rem; padding: .35rem 0;
+    text-align: center; font-size: 1.2em; line-height: 1;
+  }
+  #arvore details[open] > summary::before { content: "▾"; }
+  /* Folhas alinhadas com os nomes que têm a setinha do <summary>. */
+  #arvore .folha { padding-left: 2rem; }
+  #arvore .qtd { opacity: .65; font-size: .9em; }
+  #arvore .eu { font-weight: bold; }
+  #arvore .achado { outline: 2px solid var(--link); border-radius: 3px; }
+  #ferramentas { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+  #busca { flex: 1 1 12rem; }
+</style>
+{% endblock %}
+
+{% block conteudo %}
+<h1>Árvore de convites</h1>
+<p>Quem convidou quem · {{ total }} pessoa{{ "s" if total != 1 }}.</p>
+
+<div id="ferramentas">
+  <input id="busca" type="search" placeholder="Procurar pessoa…" aria-label="Procurar pessoa">
+  <button type="button" id="abrir-tudo">Abrir tudo</button>
+  <button type="button" id="fechar-tudo">Fechar tudo</button>
+</div>
+
+<ul id="arvore">
+{%- for passo in passos %}
+  {%- if passo[0] == "abre" %}
+  <li><details{{ " open" if passo[2] }}><summary><a href="/ui/usuarios/{{ passo[1].usuario }}" class="nome{{ ' eu' if passo[1].usuario == usuario }}" data-usuario="{{ passo[1].usuario }}">{{ passo[1].usuario }}</a> <span class="qtd">({{ passo[1].total }})</span></summary><ul>
+  {%- elif passo[0] == "folha" %}
+  <li class="folha"><a href="/ui/usuarios/{{ passo[1].usuario }}" class="nome{{ ' eu' if passo[1].usuario == usuario }}" data-usuario="{{ passo[1].usuario }}">{{ passo[1].usuario }}</a></li>
+  {%- else %}
+  </ul></details></li>
+  {%- endif %}
+{%- endfor %}
+</ul>
+
+<script>
+  // Sem JavaScript a árvore funciona igual (abre e fecha pelo <details>);
+  // isto só acrescenta a busca e os botões.
+  const nomes = [...document.querySelectorAll("#arvore .nome")];
+  const galhos = () => document.querySelectorAll("#arvore details");
+
+  document.getElementById("abrir-tudo").onclick = () => galhos().forEach(d => d.open = true);
+  document.getElementById("fechar-tudo").onclick = () => galhos().forEach(d => d.open = false);
+
+  document.getElementById("busca").addEventListener("input", (e) => {
+    const termo = e.target.value.trim().toLowerCase();
+    let primeiro = null;
+    for (const nome of nomes) {
+      const achou = termo !== "" && nome.dataset.usuario.includes(termo);
+      nome.classList.toggle("achado", achou);
+      if (!achou) continue;
+      primeiro ??= nome;
+      // Abre todos os galhos acima, para o nome achado aparecer.
+      for (let d = nome.closest("li").parentElement.closest("details"); d;
+           d = d.parentElement.closest("details")) d.open = true;
+    }
+    primeiro?.scrollIntoView({ block: "center" });
+  });
+</script>
+{% endblock %}

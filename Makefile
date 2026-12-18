@@ -3,7 +3,7 @@
 
 VENV := .venv/bin
 
-.PHONY: setup run dev test demo conta limpar
+.PHONY: setup run dev test carga demo conta limpar
 
 setup:  ## Cria o .venv/, instala o uv e as dependências do projeto
 	python3.13 -m venv .venv
@@ -19,10 +19,21 @@ dev:  ## Inicia o servidor recarregando a cada alteração no código
 test:  ## Roda os testes
 	$(VENV)/pytest
 
+# Teste de carga: abre o dashboard do Locust em http://localhost:8089, apontado
+# para um servidor que JÁ está rodando com os dados demo (make demo + make run).
+# usuarios/tempo vêm preenchidos no formulário do dashboard. Grava interesses,
+# conhecimentos e contas (convites) nos dados do servidor: não use com dados de verdade.
+usuarios ?= 50
+tempo ?= 1m
+host ?= http://localhost:8000
+carga:  ## Dashboard de carga do Locust em :8089 (ex.: make carga usuarios=100 tempo=2m host=http://192.168.0.10:8000)
+	$(VENV)/locust -f teste/carga/locustfile.py --host $(host) \
+		-u $(usuarios) -r 10 -t $(tempo)
+
 conta:  ## Cria uma conta (pede usuário e senha no terminal)
 	@$(VENV)/python -m tython.contas
 
-# Os dados demo (contas ana, bruno e carla, mais alguns conhecimentos) ficam em
+# Os dados demo (~150 contas numa árvore de convites, mais alguns conhecimentos) ficam em
 # dados-demo.tar.gz, com as pastas publico/ e privado/ na raiz do arquivo.
 demo:  ## Carrega os dados demo em dados/ (só se dados/ estiver vazia)
 	@if find dados -mindepth 1 ! -name .gitkeep | grep -q .; then \

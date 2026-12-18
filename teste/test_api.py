@@ -6,20 +6,6 @@ SENHA_ANA = "senha-da-ana-1"
 SENHA_BRUNO = "senha-do-bruno-1"
 
 
-# ---------- Início ----------
-
-def test_inicio(cliente):
-    """DADO o servidor no ar
-    QUANDO se acessa a página inicial
-    ENTÃO ele responde com a mensagem de boas-vindas"""
-    # execução
-    resposta = cliente.get("/")
-
-    # verificação
-    assert resposta.status_code == 200
-    assert resposta.json() == {"mensagem": "Olá, Tython!"}
-
-
 # ---------- Login ----------
 
 def test_login(cliente):

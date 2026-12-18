@@ -46,6 +46,7 @@ class UsuarioJaExiste(ErroConta):
 class SemPermissao(Exception):
     pass
 
+
 def agora():
     return datetime.now(timezone.utc)
 
@@ -173,6 +174,61 @@ def ler_conta(usuario):
     conta.setdefault("precisaTrocarSenha", False)
     return conta
 
+def padawans(usuario):
+    """Quem foi convidado por `usuario` (contas cujo mestre é ele), em ordem."""
+    return sorted(
+        conta["usuario"]
+        for conta in (ler_conta(c.stem) for c in PASTA_CONTAS.glob("*.json"))
+        if conta is not None and conta["mestre"] == usuario
+    )
+
+
+def arvore_de_convites():
+    """Monta a árvore de quem convidou quem, a partir de todas as contas.
+
+    Devolve uma lista de raízes; cada nó é
+    {"usuario", "criadoEm", "filhos": [...], "total": descendentes}.
+    Raízes são contas sem mestre (criadas pelo terminal) ou cujo mestre sumiu."""
+    nos = {}
+    for caminho in sorted(PASTA_CONTAS.glob("*.json")):
+        conta = ler_conta(caminho.stem)
+        if conta is not None:
+            nos[conta["usuario"]] = {
+                "usuario": conta["usuario"], "criadoEm": conta.get("criadoEm", ""),
+                "mestre": conta["mestre"], "filhos": [], "total": 0,
+            }
+
+    raizes = []
+    for no in nos.values():
+        pai = nos.get(no["mestre"])
+        (pai["filhos"] if pai and pai is not no else raizes).append(no)
+
+    # Percorre sem recursão (pilha explícita): a árvore pode ser funda.
+    visitados, ordem = set(), []
+
+    def percorrer(raiz):
+        pilha = [raiz]
+        while pilha:
+            no = pilha.pop()
+            visitados.add(no["usuario"])
+            ordem.append(no)
+            pilha.extend(no["filhos"])
+
+    for raiz in raizes:
+        percorrer(raiz)
+    # Só acontece se alguém editar os arquivos à mão e criar um ciclo
+    # (a convida b, b convida a): corta o ciclo e a conta vira raiz.
+    for no in nos.values():
+        if no["usuario"] not in visitados:
+            nos[no["mestre"]]["filhos"].remove(no)
+            raizes.append(no)
+            percorrer(no)
+
+    for no in reversed(ordem):
+        no["total"] = sum(1 + f["total"] for f in no["filhos"])
+    return raizes
+
+
 def autenticar(usuario, senha):
     """Devolve o usuário se a senha estiver certa; senão levanta
     UsuarioNaoEncontrado ou SenhaIncorreta."""
@@ -224,6 +280,23 @@ def criar_sessao(usuario):
         "expiraEm": expira.strftime(FORMATO_DATA),
     })
     return token
+
+
+def gravar_cookie_sessao(response, usuario):
+    """Cria a sessão de `usuario` e grava o cookie dela na resposta HTTP."""
+    response.set_cookie(
+        key=COOKIE_SESSAO,
+        value=criar_sessao(usuario),
+        max_age=int(SESSAO_DURACAO.total_seconds()),
+        httponly=True,    # o JavaScript da página não consegue ler este cookie
+        samesite="lax",   # não é enviado em pedidos disparados por outros sites
+    )
+
+
+def apagar_cookie_sessao(request, response):
+    """Encerra a sessão do cookie do pedido e apaga o cookie na resposta."""
+    encerrar_sessao(request.cookies.get(COOKIE_SESSAO))
+    response.delete_cookie(COOKIE_SESSAO)
 
 
 def usuario_da_sessao(token):
