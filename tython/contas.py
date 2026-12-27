@@ -150,7 +150,7 @@ def conferir_hash(senha, guardado):
 # ---------- Contas ----------
 
 def criar_conta(usuario, senha, mestre=None, pode_convidar=True,
-                precisa_trocar_senha=False):
+                precisa_trocar_senha=False,disponibilidade=[]):
     usuario = _normalizar_usuario(usuario)
     _validar_senha(senha)
     caminho = PASTA_CONTAS / f"{usuario}.json"
@@ -164,7 +164,7 @@ def criar_conta(usuario, senha, mestre=None, pode_convidar=True,
         "mestres": [mestre] if mestre else [],  # quem pode resetar a senha
         "podeConvidar": pode_convidar,
         "precisaTrocarSenha": precisa_trocar_senha,
-        "disponibilidade": [],
+        "disponibilidade": disponibilidade,
     })
     return usuario
 
