@@ -390,9 +390,9 @@ def test_pagina_pessoa(logar, pasta_dados):
     html = resposta.text
     assert resposta.status_code == 200
     assert "<h1>bruno</h1>" in html
-    mestre = html.split('id="mestre"')[1].split('id="padawans"')[0]
+    mestre = html.split('<h2>')[1]
     assert '<a href="/ui/usuarios/ana">ana</a>' in mestre
-    padawans = html.split('id="padawans"')[1].split('id="aprender"')[0]
+    padawans = html.split('<h2>')[2]
     assert '<a href="/ui/usuarios/carla">carla</a>' in padawans
     assert '<a href="/ui/usuarios/davi">davi</a>' in padawans
     aprender, ensinar = html.split('id="aprender"')[1].split('id="ensinar"')
@@ -408,7 +408,7 @@ def test_pagina_pessoa_vazia_e_inexistente(logar):
     cliente = logar("ana", "senha-da-ana-1")
 
     html = cliente.get("/ui/usuarios/ana").text
-    assert "Nenhum: conta fundadora." in html
+    assert "Nenhum, conta fundadora." in html
     assert "Ninguém por enquanto." in html
     assert html.count("Nada por enquanto.") == 2
     assert cliente.get("/ui/usuarios/zeca").status_code == 404
