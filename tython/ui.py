@@ -130,6 +130,13 @@ def contexto_formulario(titulo, acao, voltar, nome="", descricao="", tags="", er
 
 # ---------- Páginas públicas ----------
 
+@router.get("/ui/", response_class=HTMLResponse)
+def pagina_inicial(request: Request):
+    """Pública: qualquer um, mesmo sem login, vê a página inicial."""
+    return pagina(request, "inicial.html", {})
+
+
+
 @router.get("/ui/conhecimentos", response_class=HTMLResponse)
 def pagina_lista(request: Request):
     """Página PÚBLICA: todos os conhecimentos, com quantos querem aprender / podem ensinar."""

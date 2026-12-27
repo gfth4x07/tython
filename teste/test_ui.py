@@ -169,7 +169,8 @@ def test_navbar_sem_login(cliente):
 
     # verificação
     assert "<nav>" in html
-    assert '<a href="/ui/conhecimentos">Tython</a>' in html
+    assert '<a href="/ui/">Tython</a>' in html
+    assert '<a href="/ui/conhecimentos">Conhecimentos</a>' in html
     assert '<a href="/ui/login">Entrar</a>' in html
     assert "Logado como" not in html
 
