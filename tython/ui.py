@@ -161,6 +161,31 @@ def pagina_conhecimento(request: Request, chave: str):
     })
 
 
+# ---------- Marcar interesse (exige login) ----------
+
+def registrar_interesse(colecao, chave, usuario):
+    """Marca que `usuario` quer aprender (ou pode ensinar) o conhecimento `chave`.
+    Se a pessoa já estiver na lista, não faz nada: o botão só aparece para quem ainda não está."""
+    obter_conhecimento(chave)  # 404 se o conhecimento não existe
+    try:
+        ler_registro(colecao, chave, usuario)
+    except RegistroNaoEncontrado:
+        salvar_registro(colecao, chave, {"conhecimento": chave, "criadoEm": agora()},
+                        usuario=usuario)
+
+
+@router.post("/ui/conhecimentos/{chave}/aprender")
+def quero_aprender(chave: str, usuario: str = Depends(usuario_que_edita)):
+    registrar_interesse("aprender", chave, usuario)
+    return RedirectResponse(f"/ui/conhecimentos/{chave}", status_code=303)
+
+
+@router.post("/ui/conhecimentos/{chave}/ensinar")
+def quero_ensinar(chave: str, usuario: str = Depends(usuario_que_edita)):
+    registrar_interesse("ensinar", chave, usuario)
+    return RedirectResponse(f"/ui/conhecimentos/{chave}", status_code=303)
+
+
 def _achatar(raizes, abertos):
     """Transforma a árvore numa lista plana de passos para o template:
     ("abre", nó, aberto?), ("folha", nó) e ("fecha",). Assim o template

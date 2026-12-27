@@ -1,5 +1,7 @@
+import pytest
+
 from tython import contas
-from tython.repositorio import salvar_registro
+from tython.repositorio import ler_registro, salvar_registro, usuarios_com_registro
 
 DATA = "2026-01-01T00:00:00Z"
 
@@ -429,3 +431,136 @@ def test_pagina_404(cliente):
     resposta = cliente.get("/conhecimentos/nao-existe")
     assert resposta.status_code == 404
     assert resposta.headers["content-type"].startswith("application/json")
+
+
+# ---------- Marcar interesse pela página do conhecimento ----------
+
+def test_botoes_de_interesse_para_quem_nao_esta_na_lista(logar, conhecimento_openscad):
+    """DADO uma pessoa logada que não está em nenhuma lista do OpenSCAD, e o bruno já na de aprender
+    QUANDO ela abre a página do conhecimento
+    ENTÃO cada coluna tem seu botão, entre o título e a lista de pessoas"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    _interesse("aprender", "bruno")
+    ana = logar("ana", "senha-da-ana-1")
+
+    # execução
+    html = ana.get("/ui/conhecimentos/openscad").text
+
+    # verificação
+    assert 'action="/ui/conhecimentos/openscad/aprender"' in html
+    assert 'action="/ui/conhecimentos/openscad/ensinar"' in html
+    antes_de_ensinar, depois = html.split('id="ensinar"')
+    assert antes_de_ensinar.index("Quero aprender") < antes_de_ensinar.index("bruno")
+    assert "Quero ensinar" in depois
+
+
+def test_botao_some_para_quem_ja_esta_na_lista(logar, conhecimento_openscad):
+    """DADO uma pessoa logada que já quer aprender OpenSCAD
+    QUANDO ela abre a página do conhecimento
+    ENTÃO não vê o botão de aprender, mas continua vendo o de ensinar"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    _interesse("aprender", "ana")
+    ana = logar("ana", "senha-da-ana-1")
+
+    # execução
+    html = ana.get("/ui/conhecimentos/openscad").text
+
+    # verificação
+    assert "Quero aprender" not in html
+    assert "Quero ensinar" in html
+
+
+def test_visitante_nao_ve_botoes_de_interesse(cliente, conhecimento_openscad):
+    """DADO uma pessoa que não fez login
+    QUANDO ela abre a página do conhecimento
+    ENTÃO não vê nenhum dos dois botões"""
+    # execução
+    html = cliente.get("/ui/conhecimentos/openscad").text
+
+    # verificação
+    assert "Quero aprender" not in html
+    assert "Quero ensinar" not in html
+
+
+@pytest.mark.parametrize("colecao", ["aprender", "ensinar"])
+def test_marcar_interesse_pela_interface(logar, conhecimento_openscad, colecao):
+    """DADO uma pessoa logada que não está em nenhuma lista
+    QUANDO ela clica no botão de aprender ou de ensinar
+    ENTÃO volta à página do conhecimento e passa a aparecer na lista certa"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    ana = logar("ana", "senha-da-ana-1")
+
+    # execução
+    resposta = ana.post(f"/ui/conhecimentos/openscad/{colecao}", follow_redirects=False)
+
+    # verificação
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/ui/conhecimentos/openscad"
+    assert ler_registro(colecao, "openscad", usuario="ana")["conhecimento"] == "openscad"
+    assert usuarios_com_registro(colecao, "openscad") == ["ana"]
+    outra = "ensinar" if colecao == "aprender" else "aprender"
+    assert usuarios_com_registro(outra, "openscad") == []
+    assert '<a href="/ui/usuarios/ana">ana</a>' in ana.get("/ui/conhecimentos/openscad").text
+
+
+def test_marcar_interesse_repetido_nao_muda_nada(logar, conhecimento_openscad):
+    """DADO uma pessoa que já quer aprender OpenSCAD desde 2026-01-01
+    QUANDO o pedido de aprender chega de novo
+    ENTÃO a resposta é um redirecionamento normal e o registro original é mantido"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    _interesse("aprender", "ana")
+    ana = logar("ana", "senha-da-ana-1")
+
+    # execução
+    resposta = ana.post("/ui/conhecimentos/openscad/aprender", follow_redirects=False)
+
+    # verificação
+    assert resposta.status_code == 303
+    assert ler_registro("aprender", "openscad", usuario="ana")["criadoEm"] == DATA
+
+
+@pytest.mark.parametrize("colecao", ["aprender", "ensinar"])
+def test_marcar_interesse_exige_login(cliente, conhecimento_openscad, colecao):
+    """DADO uma pessoa que não fez login
+    QUANDO ela envia o pedido de aprender ou de ensinar
+    ENTÃO é mandada para o login (303) e nada é gravado"""
+    # execução
+    resposta = cliente.post(f"/ui/conhecimentos/openscad/{colecao}", follow_redirects=False)
+
+    # verificação
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/ui/login"
+    assert usuarios_com_registro(colecao, "openscad") == []
+
+
+def test_marcar_interesse_com_senha_provisoria(logar, conhecimento_openscad):
+    """DADO uma conta convidada, ainda com a senha provisória
+    QUANDO ela tenta marcar um interesse
+    ENTÃO é mandada para a troca de senha (303) e nada é gravado"""
+    # preparação
+    contas.criar_conta("dani", "provisoria-1", precisa_trocar_senha=True)
+    dani = logar("dani", "provisoria-1")
+
+    # execução
+    resposta = dani.post("/ui/conhecimentos/openscad/aprender", follow_redirects=False)
+
+    # verificação
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/ui/trocar-senha"
+    assert usuarios_com_registro("aprender", "openscad") == []
+
+
+def test_marcar_interesse_em_conhecimento_inexistente(logar):
+    """DADO uma pessoa logada e nenhum conhecimento cadastrado
+    QUANDO ela tenta marcar interesse em "nao-existe"
+    ENTÃO o servidor responde 404"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    ana = logar("ana", "senha-da-ana-1")
+
+    # execução e verificação
+    assert ana.post("/ui/conhecimentos/nao-existe/aprender").status_code == 404

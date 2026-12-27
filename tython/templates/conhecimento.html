@@ -26,6 +26,11 @@
 <div class="colunas">
   <section id="aprender">
     <h2>Querem aprender</h2>
+    {% if usuario and usuario not in aprender %}
+    <form method="post" action="/ui/conhecimentos/{{ chave }}/aprender">
+      <button type="submit">Quero aprender</button>
+    </form>
+    {% endif %}
     {% if aprender %}
     <ul>{% for pessoa in aprender %}<li><a href="/ui/usuarios/{{ pessoa }}">{{ pessoa }}</a></li>{% endfor %}</ul>
     {% else %}
@@ -35,6 +40,11 @@
 
   <section id="ensinar">
     <h2>Podem ensinar</h2>
+    {% if usuario and usuario not in ensinar %}
+    <form method="post" action="/ui/conhecimentos/{{ chave }}/ensinar">
+      <button type="submit">Quero ensinar</button>
+    </form>
+    {% endif %}
     {% if ensinar %}
     <ul>{% for pessoa in ensinar %}<li><a href="/ui/usuarios/{{ pessoa }}">{{ pessoa }}</a></li>{% endfor %}</ul>
     {% else %}
