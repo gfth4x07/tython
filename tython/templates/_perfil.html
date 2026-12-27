@@ -1,15 +1,13 @@
-<div class="colunas">
-  <section id="mestre">
-    <h2>Mestre</h2>
-    {% if perfil.mestre %}
-    <p><a href="/ui/usuarios/{{ perfil.mestre }}">{{ perfil.mestre }}</a></p>
-    {% else %}
-    <p>Nenhum: conta fundadora.</p>
-    {% endif %}
-  </section>
 
-  <section id="padawans">
-    <h2>Padawans</h2>
+    <h2>Mestre:
+    {% if perfil.mestre %}
+    <a href="/ui/usuarios/{{ perfil.mestre }}">{{ perfil.mestre }}</a></h2>
+    {% else %}
+    Nenhum, conta fundadora.</h2>
+    {% endif %}
+
+
+    <h2>Padawans:</h2>
     {% if perfil.padawans %}
     <ul>
       {% for p in perfil.padawans %}
@@ -19,8 +17,6 @@
     {% else %}
     <p>Ninguém por enquanto.</p>
     {% endif %}
-  </section>
-</div>
 
 <div class="colunas">
   <section id="aprender">
