@@ -15,9 +15,12 @@
 {% endif %}
 
 {% if conhecimento.tags %}
+<!--
 <ul id="tags">
   {% for tag in conhecimento.tags %}<li>{{ tag }}</li>{% endfor %}
 </ul>
+-->
+<p><b>Tags:</b> {% for tag in conhecimento.tags %}{{ tag }}, {% endfor %}
 {% endif %}
 
 <div class="colunas">
