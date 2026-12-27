@@ -11,6 +11,16 @@ from tython.config import PASTA_PRIVADO
 PASTA_CONTAS = PASTA_PRIVADO / "contas"
 PASTA_SESSOES = PASTA_PRIVADO / "sessoes"
 
+# Disponibilidade: lista de [inicio, fim] em epoch, dentro da primeira semana
+# completa de 1970 (domingo 4/1 00:00 até domingo 11/1 00:00).
+DIA = 24 * 60 * 60
+SEMANA_INICIO = 3 * DIA                  # 259200
+SEMANA_FIM = SEMANA_INICIO + 7 * DIA     # 864000
+PASSO = 15 * 60                          # menor intervalo aceito
+# PASSO apenas para validação, pode ser alterado sem problema.
+
+MAX_INTERVALOS = 30                      # pares por conta, já agrupados
+
 SENHA_MIN = 8
 SENHA_MAX = 128
 SESSAO_DURACAO = timedelta(days=60)
@@ -145,6 +155,7 @@ def criar_conta(usuario, senha, mestre=None, pode_convidar=True,
         "mestres": [mestre] if mestre else [],  # quem pode resetar a senha
         "podeConvidar": pode_convidar,
         "precisaTrocarSenha": precisa_trocar_senha,
+        "disponibilidade": [],
     })
     return usuario
 
@@ -172,6 +183,7 @@ def ler_conta(usuario):
     conta.setdefault("mestres", [])
     conta.setdefault("podeConvidar", False)
     conta.setdefault("precisaTrocarSenha", False)
+    conta.setdefault("disponibilidade", [])
     return conta
 
 def padawans(usuario):
@@ -265,6 +277,44 @@ def trocar_senha(usuario, senha_atual, senha_nova):
     conta["senhaHash"] = gerar_hash(senha_nova)
     conta["precisaTrocarSenha"] = False
     _gravar_json(PASTA_CONTAS / f"{usuario}.json", conta)
+
+# ---------- Disponibilidade ----------
+
+def normalizar_disponibilidade(intervalos):
+    """Valida e agrupa os intervalos: ordena, junta os que se encostam ou se
+    sobrepõem e quebra na virada do dia."""
+    if not isinstance(intervalos, list) or len(intervalos) > 7 * DIA // PASSO:
+        raise ErroConta("disponibilidade inválida")
+    for par in intervalos:
+        if not (isinstance(par, list) and len(par) == 2
+                and all(type(v) is int and v % PASSO == 0 for v in par)
+                and SEMANA_INICIO <= par[0] < par[1] <= SEMANA_FIM):
+            raise ErroConta("disponibilidade inválida")
+
+    juntos = []
+    for inicio, fim in sorted(intervalos):
+        if juntos and inicio <= juntos[-1][1]:
+            juntos[-1][1] = max(juntos[-1][1], fim)
+        else:
+            juntos.append([inicio, fim])
+
+    por_dia = []
+    for inicio, fim in juntos:
+        while inicio < fim:
+            virada = (inicio // DIA + 1) * DIA
+            por_dia.append([inicio, min(fim, virada)])
+            inicio = virada
+    if len(por_dia) > MAX_INTERVALOS:
+        raise ErroConta(f"excedeu a quantidade máxima de intervalos, que é {MAX_INTERVALOS}")
+    return por_dia
+
+
+def salvar_disponibilidade(usuario, intervalos):
+    conta = ler_conta(usuario)
+    if conta is None:
+        raise UsuarioNaoEncontrado("Usuário não encontrado")
+    conta["disponibilidade"] = normalizar_disponibilidade(intervalos)
+    _gravar_json(PASTA_CONTAS / f"{conta['usuario']}.json", conta)
 
 # ---------- Sessões ----------
 

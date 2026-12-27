@@ -1,0 +1,163 @@
+{# Grade semanal. Recebe `disponibilidade` e `editavel`. #}
+<style>
+  :root { --fraca: #e8e8e8; --marcado: #3b76d1; }
+  :root[data-tema="escuro"] { --fraca: #2a2a2a; --marcado: #6b9ef0; }
+  #rolagem { border: 1px solid var(--borda); max-width: 60rem; }
+  #rolagem.editavel { height: 65vh; overflow: auto; }
+  #grade { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; user-select: none; -webkit-user-select: none; }
+  #grade thead th { position: sticky; top: 0; background: var(--fundo); border-bottom: 1px solid var(--borda); padding: .3rem 0; z-index: 1; }
+  #grade th:first-child { width: 3.6rem; }
+  #grade tbody th { font-weight: normal; font-size: .8rem; text-align: right; padding: 0 .3rem 0 0; vertical-align: top; line-height: 1; }
+  #grade tbody th span { display: block; transform: translateY(-50%); }
+  #grade td { height: 28px; border-left: 1px solid var(--borda); border-top: 1px solid var(--fraca); }
+  #grade tr.hora td { border-top: 1px solid var(--borda); }
+  .editavel td { cursor: pointer; }
+  #grade .folga td { height: 10px; border: 0; cursor: default; }
+  #grade .fim td { height: 12px; border-left: 0; border-top: 1px solid var(--borda); cursor: default; }
+  #grade td[aria-selected="true"] { background: var(--marcado); }
+  #grade td.parcial { background: repeating-linear-gradient(45deg, var(--marcado) 0 4px, transparent 4px 8px); }
+  #grade td:focus-visible { outline: 2px solid var(--texto); outline-offset: -2px; }
+</style>
+
+<div id="rolagem" {% if editavel %}class="editavel"{% endif %}>
+  <table id="grade" role="grid" aria-label="Disponibilidade semanal">
+    <thead><tr id="dias"><th></th></tr></thead>
+    <tbody class="folga"><tr><td colspan="8"></td></tr></tbody>
+    <tbody id="corpo"></tbody>
+    <tbody class="fim"><tr><th><span>24:00</span></th><td colspan="7"></td></tr></tbody>
+  </table>
+</div>
+
+<script type="application/json" id="salvo">{{ disponibilidade|tojson }}</script>
+<script>
+(() => {
+  const EDITAVEL = {{ editavel|tojson }};
+  const INICIO = 259200, FATIA = 900, POR_DIA = 96;  // domingo 4/1/1970 00:00
+  const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  const marcado = DIAS.map(() => Array(POR_DIA).fill(false));
+  for (const [ini, fim] of JSON.parse(document.getElementById("salvo").textContent)) {
+    for (let t = ini; t < fim; t += FATIA) {
+      const n = (t - INICIO) / FATIA;
+      marcado[Math.floor(n / POR_DIA)][n % POR_DIA] = true;
+    }
+  }
+
+  const corpo = document.getElementById("corpo");
+  const rolagem = document.getElementById("rolagem");
+  let passo = EDITAVEL ? 2 : 4, arrastando = null;
+  const hora = i => String(Math.floor(i / 4)).padStart(2, "0") + ":" + String(i % 4 * 15).padStart(2, "0");
+  DIAS.forEach(d => { const th = document.createElement("th"); th.textContent = d; document.getElementById("dias").append(th); });
+
+  // Trechos contínuos de um dia, como [fatia inicial, fatia final].
+  function trechos(dia) {
+    const lista = [];
+    for (let i = 0; i < POR_DIA; i++) {
+      if (!dia[i]) continue;
+      const inicio = i;
+      while (i < POR_DIA && dia[i]) i++;
+      lista.push([inicio, i]);
+    }
+    return lista;
+  }
+
+  function montar() {
+    corpo.textContent = "";
+    for (let i = 0; i < POR_DIA; i += passo) {
+      const tr = corpo.insertRow();
+      if (i % 4 === 0) tr.className = "hora";
+      const th = document.createElement("th");
+      th.innerHTML = "<span>" + hora(i) + "</span>";
+      tr.append(th);
+      DIAS.forEach((nome, d) => {
+        const td = tr.insertCell();
+        td.dataset.d = d; td.dataset.i = i;
+        if (EDITAVEL) td.tabIndex = (d === 0 && i === 0) ? 0 : -1;
+        td.setAttribute("aria-label", nome + " " + hora(i) + " a " + hora(i + passo));
+      });
+    }
+    pintar();
+  }
+
+  function pintar() {
+    for (const td of corpo.querySelectorAll("td")) {
+      const fatias = marcado[td.dataset.d].slice(+td.dataset.i, +td.dataset.i + passo);
+      const todas = fatias.every(Boolean);
+      td.setAttribute("aria-selected", todas);
+      td.classList.toggle("parcial", !todas && fatias.some(Boolean));
+    }
+    if (!EDITAVEL) return;
+    const lista = document.getElementById("blocos");
+    lista.textContent = "";
+    const salvar = [];
+    marcado.forEach((dia, d) => {
+      const doDia = trechos(dia);
+      const base = INICIO + d * POR_DIA * FATIA;
+      doDia.forEach(([a, b]) => salvar.push([base + a * FATIA, base + b * FATIA]));
+      if (doDia.length) {
+        const li = document.createElement("li");
+        li.textContent = DIAS[d] + ": " + doDia.map(([a, b]) => hora(a) + " às " + hora(b)).join(", ");
+        lista.append(li);
+      }
+    });
+    if (!lista.children.length) lista.innerHTML = "<li>Nenhum horário marcado ainda.</li>";
+    document.getElementById("campo").value = JSON.stringify(salvar);
+  }
+
+  // O formulário e a lista vêm depois da grade, então espera a página carregar.
+  document.addEventListener("DOMContentLoaded", () => {
+    montar();
+    if (!EDITAVEL) return;
+
+    function marcar(td, valor) {
+      marcado[td.dataset.d].fill(valor, +td.dataset.i, +td.dataset.i + passo);
+      pintar();
+    }
+    const alternar = td => marcar(td, td.getAttribute("aria-selected") !== "true");
+
+    // Mouse arrasta; toque usa o clique, para não atrapalhar a rolagem.
+    let ultimoPonteiro = "mouse";
+    corpo.addEventListener("pointerdown", e => {
+      ultimoPonteiro = e.pointerType;
+      const td = e.target.closest("td");
+      if (!td || e.pointerType === "touch" || e.button !== 0) return;
+      arrastando = td.getAttribute("aria-selected") !== "true";
+      marcar(td, arrastando);
+    });
+    corpo.addEventListener("pointerover", e => {
+      const td = e.target.closest("td");
+      if (td && arrastando !== null) marcar(td, arrastando);
+    });
+    addEventListener("pointerup", () => arrastando = null);
+    addEventListener("pointercancel", () => arrastando = null);
+    corpo.addEventListener("click", e => {
+      const td = e.target.closest("td");
+      if (td && ultimoPonteiro === "touch") alternar(td);
+    });
+    corpo.addEventListener("keydown", e => {
+      const td = e.target.closest("td");
+      if (!td) return;
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); alternar(td); return; }
+      const mov = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+      if (!mov) return;
+      e.preventDefault();
+      const alvo = corpo.rows[td.parentNode.sectionRowIndex + mov[0]]?.cells[td.cellIndex + mov[1]];
+      if (alvo && alvo.tagName === "TD") { td.tabIndex = -1; alvo.tabIndex = 0; alvo.focus(); }
+    });
+
+    function irPara(i) {
+      rolagem.scrollTop = corpo.rows[i / passo].offsetTop - document.querySelector("#grade thead").offsetHeight - 10;
+    }
+    document.querySelectorAll("input[name=passo]").forEach(r => r.onchange = () => {
+      const topo = [...corpo.rows].findIndex(tr => tr.offsetTop + tr.offsetHeight > rolagem.scrollTop + 30);
+      const fatia = Math.max(0, topo) * passo;
+      passo = +r.value;
+      montar();
+      irPara(fatia - fatia % passo);
+    });
+    document.getElementById("limpar").onclick = () => { marcado.forEach(d => d.fill(false)); pintar(); };
+    passo = +document.querySelector("input[name=passo]:checked").value;
+    montar();
+    irPara(28);  // começa em 07:00
+  });
+})();
+</script>

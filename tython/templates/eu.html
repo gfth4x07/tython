@@ -16,5 +16,16 @@
   {% endif %}
 </div>
 
+<section>
+  <h2>Disponibilidade</h2>
+  {% set editavel = false %}
+  {% include "_grade.html" %}
+  <form method="get" action="/ui/eu/editar-disponibilidade">
+    <p><button type="submit">Editar disponibilidade</button></p>
+  </form>
+</section>
+
 {% include "_perfil.html" %}
+
+
 {% endblock %}

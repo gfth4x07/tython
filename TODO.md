@@ -2,10 +2,13 @@ Lista de coisas a implmentar:
 - [ ] Sistema de disponibilidade
   - [ ] Interface para o usuário selecionar
   - [ ] Os conhecimentos cruzarem os dados dos usuários
+  - [ ] Decidir se a disponibilidade será público ou privado. (por enquanto privado)
 - [ ] Criar páginas para vizualizar as tags e os conhecimentos em cada tag.
 - [ ] Criar uma página de setup que deve ser acessada logo após instalar.
   - [ ] Criar o primiero usuário
   - [ ] Selecionar a pasta de dados.
   - [ ] Gerar o arquivo de configuração.
+  - [ ] Habilitar ou não funcionalidades.
   - [ ] FUTURO: Configurar se é possível cadastrar ou apenas por convite
   - [ ] FUTURO: Talvez habilitar interface gráfica? (ou qual interface gráfica usar?
+  - [ ] FUTURO: Bloquear horários de disponibilidades (para quando o lugar só está aberto em certos horários)

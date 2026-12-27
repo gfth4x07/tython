@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block titulo %}Editar disponibilidade · Tython{% endblock %}
+
+{% block conteudo %}
+<h1>Editar disponibilidade</h1>
+
+{% if erro %}
+<p role="alert"><strong>{{ erro }}</strong></p>
+{% endif %}
+
+<p>No computador, clique e arraste para marcar ou desmarcar. No celular, toque em cada horário.</p>
+<fieldset>
+  <legend>Intervalo das linhas</legend>
+  <label><input type="radio" name="passo" value="2" checked> 30 minutos</label>
+  <label><input type="radio" name="passo" value="4"> 1 hora</label>
+</fieldset>
+<p><button type="button" id="limpar">Limpar tudo</button></p>
+
+{% set editavel = true %}
+{% include "_grade.html" %}
+
+<h2>Blocos marcados</h2>
+<ul id="blocos"></ul>
+
+<form method="post" action="/ui/eu/editar-disponibilidade">
+  <input type="hidden" name="disponibilidade" id="campo">
+  <p>
+    <button type="submit">Salvar</button>
+    <a href="/ui/eu">Cancelar</a>
+  </p>
+</form>
+{% endblock %}

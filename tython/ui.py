@@ -1,3 +1,4 @@
+import json
 import subprocess
 from pathlib import Path
 
@@ -351,7 +352,31 @@ def pagina_eu(request: Request, usuario: str = Depends(exigir_login)):
     return pagina(request, "eu.html", {
         "perfil": montar_perfil(usuario),
         "pode_convidar": conta["podeConvidar"] and not conta["precisaTrocarSenha"],
+        "disponibilidade": conta["disponibilidade"],
     })
+
+
+# ---------- Disponibilidade (exige login) ----------
+
+@router.get("/ui/eu/editar-disponibilidade", response_class=HTMLResponse)
+def formulario_disponibilidade(request: Request, usuario: str = Depends(usuario_que_edita)):
+    return pagina(request, "editar_disponibilidade.html", {
+        "disponibilidade": contas.ler_conta(usuario)["disponibilidade"],
+    })
+
+
+@router.post("/ui/eu/editar-disponibilidade")
+def salvar_disponibilidade(request: Request, usuario: str = Depends(usuario_que_edita),
+                           disponibilidade: str = Form(...)):
+    try:
+        contas.salvar_disponibilidade(usuario, json.loads(disponibilidade))
+    except (json.JSONDecodeError, ErroConta) as e:
+        return pagina(request, "editar_disponibilidade.html", {
+            "disponibilidade": contas.ler_conta(usuario)["disponibilidade"],
+            "erro": f"Nada foi alterado: {e}" if isinstance(e, ErroConta)
+                    else "Nada foi alterado: disponibilidade inválida",
+        }, status=400)
+    return RedirectResponse("/ui/eu", status_code=303)
 
 
 # ---------- Convidar (exige permissão de convidar) ----------
