@@ -63,13 +63,22 @@ def agora():
 
 # ---------- Arquivos ----------
 
+def _formatar_json(dados):
+    """JSON indentado, com a disponibilidade inteira em uma única linha."""
+    if "disponibilidade" not in dados:
+        return json.dumps(dados, ensure_ascii=False, indent=2)
+    marcador = "__disponibilidade__"
+    texto = json.dumps({**dados, "disponibilidade": marcador}, ensure_ascii=False, indent=2)
+    compacta = json.dumps(dados["disponibilidade"], separators=(",", ":"))
+    return texto.replace(f'"{marcador}"', compacta)
+
 def _gravar_json(caminho, dados):
     caminho.parent.mkdir(parents=True, exist_ok=True)
     temporario = caminho.with_suffix(".tmp")
     # O arquivo já nasce com permissão 600: só o dono lê e escreve.
     fd = os.open(temporario, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(dados, f, ensure_ascii=False, indent=2)
+        f.write(_formatar_json(dados))
     os.replace(temporario, caminho)
 
 
