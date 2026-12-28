@@ -121,6 +121,15 @@ def ler_registro(colecao, chave, usuario=None):
         return json.load(f)
 
 
+def apagar_registro(colecao, chave, usuario=None):
+    """Apaga um registro. Levanta RegistroNaoEncontrado se ele não existir."""
+    caminho = _caminho(colecao, chave, usuario)
+    try:
+        caminho.unlink()
+    except FileNotFoundError:
+        raise RegistroNaoEncontrado(f"{colecao}/{chave}")
+
+
 def listar_registros(colecao, usuario=None):
     pasta = _pasta_da_colecao(colecao, usuario)
     if not pasta.exists():

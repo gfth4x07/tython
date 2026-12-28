@@ -10,7 +10,7 @@ from tython import contas
 from tython.contas import ErroConta, ErroLogin, UsuarioJaExiste
 from tython.repositorio import (
     ErroValidacao, RegistroNaoEncontrado,
-    ler_registro, listar_registros, salvar_registro, usuarios_com_registro,
+    apagar_registro, ler_registro, listar_registros, salvar_registro, usuarios_com_registro,
 )
 from tython.util import agora, gerar_chave
 
@@ -161,7 +161,7 @@ def pagina_conhecimento(request: Request, chave: str):
     })
 
 
-# ---------- Marcar interesse (exige login) ----------
+# ---------- Marcar e desmarcar interesse (exige login) ----------
 
 def registrar_interesse(colecao, chave, usuario):
     """Marca que `usuario` quer aprender (ou pode ensinar) o conhecimento `chave`.
@@ -174,6 +174,15 @@ def registrar_interesse(colecao, chave, usuario):
                         usuario=usuario)
 
 
+def remover_interesse(colecao, chave, usuario):
+    """Tira `usuario` da lista. Se ele já não estiver nela, não faz nada."""
+    obter_conhecimento(chave)  # 404 se o conhecimento não existe
+    try:
+        apagar_registro(colecao, chave, usuario=usuario)
+    except RegistroNaoEncontrado:
+        pass
+
+
 @router.post("/ui/conhecimentos/{chave}/aprender")
 def quero_aprender(chave: str, usuario: str = Depends(usuario_que_edita)):
     registrar_interesse("aprender", chave, usuario)
@@ -183,6 +192,18 @@ def quero_aprender(chave: str, usuario: str = Depends(usuario_que_edita)):
 @router.post("/ui/conhecimentos/{chave}/ensinar")
 def quero_ensinar(chave: str, usuario: str = Depends(usuario_que_edita)):
     registrar_interesse("ensinar", chave, usuario)
+    return RedirectResponse(f"/ui/conhecimentos/{chave}", status_code=303)
+
+
+@router.post("/ui/conhecimentos/{chave}/deixar-de-aprender")
+def deixar_de_aprender(chave: str, usuario: str = Depends(usuario_que_edita)):
+    remover_interesse("aprender", chave, usuario)
+    return RedirectResponse(f"/ui/conhecimentos/{chave}", status_code=303)
+
+
+@router.post("/ui/conhecimentos/{chave}/deixar-de-ensinar")
+def deixar_de_ensinar(chave: str, usuario: str = Depends(usuario_que_edita)):
+    remover_interesse("ensinar", chave, usuario)
     return RedirectResponse(f"/ui/conhecimentos/{chave}", status_code=303)
 
 

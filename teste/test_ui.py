@@ -455,10 +455,11 @@ def test_botoes_de_interesse_para_quem_nao_esta_na_lista(logar, conhecimento_ope
     assert "Quero ensinar" in depois
 
 
-def test_botao_some_para_quem_ja_esta_na_lista(logar, conhecimento_openscad):
+def test_botao_vira_nao_quero_mais_para_quem_ja_esta_na_lista(logar, conhecimento_openscad):
     """DADO uma pessoa logada que já quer aprender OpenSCAD
     QUANDO ela abre a página do conhecimento
-    ENTÃO não vê o botão de aprender, mas continua vendo o de ensinar"""
+    ENTÃO o botão de aprender vira "Não quero mais aprender",
+        e o de ensinar continua sendo "Quero ensinar" """
     # preparação
     contas.criar_conta("ana", "senha-da-ana-1")
     _interesse("aprender", "ana")
@@ -469,7 +470,10 @@ def test_botao_some_para_quem_ja_esta_na_lista(logar, conhecimento_openscad):
 
     # verificação
     assert "Quero aprender" not in html
+    assert "/ui/conhecimentos/openscad/deixar-de-aprender" in html
+    assert "Não quero mais aprender" in html
     assert "Quero ensinar" in html
+    assert "Não quero mais ensinar" not in html
 
 
 def test_visitante_nao_ve_botoes_de_interesse(cliente, conhecimento_openscad):
@@ -482,6 +486,7 @@ def test_visitante_nao_ve_botoes_de_interesse(cliente, conhecimento_openscad):
     # verificação
     assert "Quero aprender" not in html
     assert "Quero ensinar" not in html
+    assert "Não quero mais" not in html
 
 
 @pytest.mark.parametrize("colecao", ["aprender", "ensinar"])
@@ -564,3 +569,97 @@ def test_marcar_interesse_em_conhecimento_inexistente(logar):
 
     # execução e verificação
     assert ana.post("/ui/conhecimentos/nao-existe/aprender").status_code == 404
+
+
+# ---------- Deixar de aprender / de ensinar ----------
+
+@pytest.mark.parametrize("colecao", ["aprender", "ensinar"])
+def test_deixar_de_marcar_interesse(logar, conhecimento_openscad, colecao):
+    """DADO que ana e bruno estão na mesma lista do OpenSCAD, e ana também na outra
+    QUANDO a ana clica em "Não quero mais"
+    ENTÃO só ela sai dessa lista, o bruno e a outra lista dela ficam como estavam,
+        e a página volta a oferecer o botão de entrar"""
+    # preparação
+    outra = "ensinar" if colecao == "aprender" else "aprender"
+    contas.criar_conta("ana", "senha-da-ana-1")
+    _interesse(colecao, "ana")
+    _interesse(colecao, "bruno")
+    _interesse(outra, "ana")
+    ana = logar("ana", "senha-da-ana-1")
+
+    # execução
+    resposta = ana.post(f"/ui/conhecimentos/openscad/deixar-de-{colecao}",
+                        follow_redirects=False)
+
+    # verificação
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/ui/conhecimentos/openscad"
+    assert usuarios_com_registro(colecao, "openscad") == ["bruno"]
+    assert usuarios_com_registro(outra, "openscad") == ["ana"]
+    assert f"/ui/conhecimentos/openscad/{colecao}" in ana.get("/ui/conhecimentos/openscad").text
+
+
+def test_deixar_de_marcar_quem_nao_esta_na_lista(logar, conhecimento_openscad):
+    """DADO uma pessoa que não está em nenhuma lista
+    QUANDO o pedido de deixar de aprender chega (uma página velha, por exemplo)
+    ENTÃO a resposta é um redirecionamento normal, sem erro"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    ana = logar("ana", "senha-da-ana-1")
+
+    # execução
+    resposta = ana.post("/ui/conhecimentos/openscad/deixar-de-aprender",
+                        follow_redirects=False)
+
+    # verificação
+    assert resposta.status_code == 303
+    assert usuarios_com_registro("aprender", "openscad") == []
+
+
+@pytest.mark.parametrize("colecao", ["aprender", "ensinar"])
+def test_deixar_de_marcar_exige_login(cliente, conhecimento_openscad, colecao):
+    """DADO a ana na lista e uma pessoa que não fez login
+    QUANDO ela envia o pedido de deixar de aprender ou de ensinar
+    ENTÃO é mandada para o login (303) e a ana continua na lista"""
+    # preparação
+    _interesse(colecao, "ana")
+
+    # execução
+    resposta = cliente.post(f"/ui/conhecimentos/openscad/deixar-de-{colecao}",
+                            follow_redirects=False)
+
+    # verificação
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/ui/login"
+    assert usuarios_com_registro(colecao, "openscad") == ["ana"]
+
+
+def test_deixar_de_marcar_com_senha_provisoria(logar, conhecimento_openscad):
+    """DADO uma conta convidada, ainda com a senha provisória, que já está na lista
+    QUANDO ela tenta deixar de aprender
+    ENTÃO é mandada para a troca de senha (303) e continua na lista"""
+    # preparação
+    contas.criar_conta("dani", "provisoria-1", precisa_trocar_senha=True)
+    _interesse("aprender", "dani")
+    dani = logar("dani", "provisoria-1")
+
+    # execução
+    resposta = dani.post("/ui/conhecimentos/openscad/deixar-de-aprender",
+                         follow_redirects=False)
+
+    # verificação
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == "/ui/trocar-senha"
+    assert usuarios_com_registro("aprender", "openscad") == ["dani"]
+
+
+def test_deixar_de_marcar_em_conhecimento_inexistente(logar):
+    """DADO uma pessoa logada e nenhum conhecimento cadastrado
+    QUANDO ela tenta deixar de aprender "nao-existe"
+    ENTÃO o servidor responde 404"""
+    # preparação
+    contas.criar_conta("ana", "senha-da-ana-1")
+    ana = logar("ana", "senha-da-ana-1")
+
+    # execução e verificação
+    assert ana.post("/ui/conhecimentos/nao-existe/deixar-de-aprender").status_code == 404

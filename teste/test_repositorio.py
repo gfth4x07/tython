@@ -4,7 +4,7 @@ import pytest
 
 from tython.repositorio import (
     ErroValidacao, RegistroNaoEncontrado,
-    ler_registro, listar_registros, salvar_registro,
+    apagar_registro, ler_registro, listar_registros, salvar_registro,
 )
 
 DATA_PADRAO = "2026-01-01T00:00:00Z"
@@ -102,3 +102,38 @@ def test_ler_registro_inexistente(pasta_dados):
     # execução e verificação
     with pytest.raises(RegistroNaoEncontrado):
         ler_registro("conhecimentos", "nao-existe")
+
+
+def test_apagar_registro(pasta_dados):
+    """DADO uma pessoa que quer aprender e ensinar OpenSCAD
+    QUANDO o interesse em aprender é apagado
+    ENTÃO ele some da listagem, e o de ensinar continua"""
+    # preparação
+    interesse = {"conhecimento": "openscad", "criadoEm": DATA_PADRAO}
+    salvar_registro("aprender", "openscad", interesse, usuario="ana")
+    salvar_registro("ensinar", "openscad", interesse, usuario="ana")
+
+    # execução
+    apagar_registro("aprender", "openscad", usuario="ana")
+
+    # verificação
+    assert "openscad" not in listar_registros("aprender", usuario="ana")
+    assert "openscad" in listar_registros("ensinar", usuario="ana")
+
+
+def test_apagar_registro_recusa_inexistente(pasta_dados):
+    """DADO uma pasta de dados vazia
+    QUANDO se tenta apagar um registro que não existe
+    ENTÃO apagar_registro levanta RegistroNaoEncontrado"""
+    # execução e verificação
+    with pytest.raises(RegistroNaoEncontrado):
+        apagar_registro("conhecimentos", "nao-existe")
+
+
+def test_apagar_registro_recusa_chave_maliciosa(pasta_dados):
+    """DADO uma chave que tenta sair da pasta de dados
+    QUANDO apagar_registro é chamada
+    ENTÃO ela levanta ErroValidacao"""
+    # execução e verificação
+    with pytest.raises(ErroValidacao):
+        apagar_registro("conhecimentos", "../../etc/passwd")
