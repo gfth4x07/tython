@@ -1,8 +1,9 @@
+
 # Tython
 
 Rede social local para pequenas comunidades (escolas, clubes, hackerspaces). Nela, as pessoas cadastram **conhecimentos** e marcam se querem **aprender** ou **ensinar** cada um deles, para que quem tem interesses em comum se encontre.
 
-> Projeto em desenvolvimento inicial. Os dados ficam em arquivos JSON legíveis, organizados em pastas e validados por *lexicons*, inspirados no sistema de repositórios do AT Protocol.
+> Projeto em desenvolvimento inicial. Os dados ficam em arquivos JSON legíveis, organizados em pastas. (futuramente serão validados por *lexicons*, inspirados no sistema de repositórios do AT Protocol.)
 
 ## Sumário
 
@@ -206,7 +207,31 @@ Tipos de campo que o validador entende hoje: `object`, `string` (com `maxLength`
 
 ### `dados/`
 
-É a **fonte da verdade** do Tython: tudo o que as pessoas cadastram vira um arquivo JSON legível, num caminho previsível.
+É a pasta do Tython onde os dados de registro são armazenados  tudo o que as pessoas cadastram vira um arquivo JSON legível, num caminho previsível. Ela é separada em público (dados que devem ser publicados) e privado (dados sensíveis, como login, senha etc.). 
+Atualmente todas as informações das contas estão em privado pode haver alteração futura.
+
+O Tython utiliza de cookie para não precisar ficar logando toda vez. (E o único cookie por enquanto)
+```
+tython/
+├── ...
+└── dados/                           # dados do programa (ignorada pelo git)
+    ├── privado/                     # contas e sessões
+    │   ├── contas/              
+    │   │   └── <usuario.json>       # infos das contas
+    │   └── seções/                  # informação dos cookies de login
+    │    ├── b146cae8fa1.json    
+    │    └── ...    
+    └── publico/                     # conhecimentos e interesses
+        ├── conhecimentos/              
+        │   └── <conhecimento.json>  # infos das contas
+        └── usuarios/ 
+            └── <usuario>/            
+                ├── notificacao/     # notificacao do usuario
+                ├── aprender/        # interesses para aprender
+                └── ensinar/         # interesses para ensinar
+                 
+```
+
 
 | Coleção | Onde fica | Lexicon | O que guarda |
 |---|---|---|---|
@@ -232,7 +257,7 @@ O `$type` é preenchido automaticamente com o `id` do lexicon, para cada arquivo
 
 - Nomes de pastas de usuário e chaves de registro aceitam apenas letras, números e hífen, com até 64 caracteres, começando por letra ou número. Isso impede que alguém escreva fora de `dados/` (ataque de *path traversal*).
 - Uma pessoa pode ter o mesmo conhecimento em `aprender` e em `ensinar`: os dois registros são independentes, e cada pasta guarda exatamente o que a pessoa declarou.
-- Datas seguem o formato `AAAA-MM-DDTHH:MM:SSZ`, em UTC.
+- Datas seguem o formato `AAAA-MM-DDTHH:MM:SS`, em UTC.
 - Cada arquivo é gravado primeiro num `.tmp` e depois renomeado, para que uma queda de energia nunca deixe um JSON cortado pela metade.
 - O conteúdo de `dados/` não vai para o git. Para ter dados de exemplo, use `make demo`.
 
