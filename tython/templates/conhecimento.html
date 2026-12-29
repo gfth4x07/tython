@@ -89,15 +89,16 @@
     </p> 
     -->
     <p><button type="submit" name="buscar" value="1">Encontrar horário!</button></p>
-  </form>
-</details>
-{% if horarios %}
+    {% if horarios %}
   <ul>
     {% for h in horarios.split("\n") %}
     <li>{{ h }} </li>
     {% endfor %}
   </ul>
   {% endif %}
+  </form>
+</details>
+
 {% endif %}
 
 {% endblock %}
