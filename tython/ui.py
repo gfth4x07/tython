@@ -158,8 +158,7 @@ def pagina_lista(request: Request):
 
 @router.get("/ui/conhecimentos/{chave}", response_class=HTMLResponse)
 def pagina_conhecimento(request: Request, chave: str, buscar: bool = False,
-    user_disp: bool = False, incluir: str = "", procurar_em: str  = "",
-    horarios: str= ""):
+    user_disp: bool = False, incluir: str = "", procurar_em: str  = ""):
     contexto = {
         "chave": chave,
         "conhecimento": obter_conhecimento(chave),
@@ -169,7 +168,7 @@ def pagina_conhecimento(request: Request, chave: str, buscar: bool = False,
         "user_disp": user_disp,
         "incluir" : incluir,
         "procurar_em" : "",
-        "horarios" : horarios
+        "horarios" : ""
         }
     usuario = usuario_ou_none(request)
     if buscar and usuario:  # sem login, a busca é ignorada

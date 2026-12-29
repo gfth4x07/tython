@@ -210,20 +210,44 @@ def test_busca_sem_login_e_ignorada(turma, cliente):
     assert "09:00" not in html and 'id="horarios"' not in html
 
 
-# ---------- Problemas conhecidos ----------
-
-@pytest.mark.xfail(strict=True, reason="DispsVazia não é tratada (erro 500)")
 def test_busca_quando_ninguem_tem_disponibilidade(turma):
+    """DADO três pessoas sem disponibilidade
+    QUANDO se busca
+    ENTÃO a página avisa, sem erro"""
     cliente = turma(ana=[], bruno=[], carla=[])
+
     resposta = cliente.get(URL, params={"buscar": 1})
+
     assert resposta.status_code == 200
+    assert "Ninguém cadastrou disponibilidade" in resposta.text
 
 
-@pytest.mark.xfail(strict=True, reason="UserDispVazia não é tratada (erro 500)")
 def test_busca_dentro_da_minha_sem_ter_disponibilidade(turma):
+    """DADO que ana não cadastrou horários
+    QUANDO busca dentro da própria disponibilidade
+    ENTÃO a página explica e traz o link para cadastrar"""
     cliente = turma(ana=[], bruno=MANHA, carla=MANHA)
+
     resposta = cliente.get(URL, params={"buscar": 1, "user_disp": 1})
+
     assert resposta.status_code == 200
+    assert "A sua disponibilidade não está cadastrada" in resposta.text
+    assert '<a href="/ui/eu">aqui</a>' in resposta.text
+
+
+def test_horarios_nao_vem_do_endereco(turma):
+    cliente = turma(ana=MANHA)
+    html = cliente.get(URL, params={"horarios": "texto-inventado"}).text
+    assert "texto-inventado" not in html
+
+
+def test_endereco_nao_injeta_script(turma):
+    cliente = turma(ana=MANHA)
+    ataque = "<script>alert(1)</script>"
+    html = cliente.get(URL, params={"horarios": ataque}).text
+    assert ataque not in html
+
+# ---------- Problemas conhecidos ----------
 
 
 @pytest.mark.xfail(strict=True, reason="o mínimo de 3 conta interessados, não quem tem horários")
@@ -233,8 +257,3 @@ def test_busca_nao_revela_horario_de_uma_pessoa_so(turma):
     assert "09:00" not in html
 
 
-@pytest.mark.xfail(strict=True, reason="o parâmetro ?horarios= da URL é exibido na página")
-def test_horarios_nao_vem_do_endereco(turma):
-    cliente = turma(ana=MANHA)
-    html = cliente.get(URL, params={"horarios": "texto-inventado"}).text
-    assert "texto-inventado" not in html
