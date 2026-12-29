@@ -13,7 +13,11 @@ from tython.repositorio import (
     apagar_registro, ler_registro, listar_registros, salvar_registro, usuarios_com_registro,
 )
 from tython.util import agora, gerar_chave
-from tython.disponibilidade import union_count_disps, in_count_disp_and_poli_disp, format_poli_disp
+from tython.disponibilidade import (
+    DispsVazia, UserDispVazia,
+    union_count_disps, in_count_disp_and_poli_disp, format_poli_disp,
+) 
+
 
 templates = Jinja2Templates(directory=Path(__file__).resolve().parent / "templates")
 
@@ -185,9 +189,13 @@ def pagina_conhecimento(request: Request, chave: str, buscar: bool = False,
                 horarios = in_count_disp_and_poli_disp(disp_user, horarios)
             horarios.sort()
             contexto["horarios"] = format_poli_disp(horarios[-5:][::-1])
-
         except IndexError:
-            print("É preciso terem no mínimo 3 pessoas na pesquisa")
+            contexto["horarios"] = "É preciso terem no mínimo 3 pessoas na pesquisa"
+        except DispsVazia:
+            contexto["horarios"] = "Ninguém cadastrou disponibilidade"
+        except UserDispVazia:
+            contexto["horarios"] = 'A sua disponibilidade não está cadastrada. Clique <a href="/ui/eu">aqui</a> para cadastrar'
+
 
         union_count_disps, in_count_disp_and_poli_disp
 

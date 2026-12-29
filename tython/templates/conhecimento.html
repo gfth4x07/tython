@@ -92,7 +92,7 @@
     {% if horarios %}
   <ul>
     {% for h in horarios.split("\n") %}
-    <li>{{ h }} </li>
+    <li>{{ h | safe }} </li>
     {% endfor %}
   </ul>
   {% endif %}

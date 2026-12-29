@@ -31,7 +31,7 @@ def test_pagina_conhecimento_e_publica(cliente, pasta_dados):
     assert resposta.headers["content-type"].startswith("text/html")
     assert "<h1>OpenSCAD</h1>" in html
     assert "Modelagem 3D usando código" in html
-    assert "<li>3d</li>" in html and "<li>programacao</li>" in html
+    assert "<b>Tags:</b> 3d, programacao" in html
     antes_de_ensinar, depois = html.split('id="ensinar"')
     assert "ana" in antes_de_ensinar and "bruno" not in antes_de_ensinar
     assert "bruno" in depois and "ana" not in depois
