@@ -13,6 +13,7 @@ from tython.repositorio import (
     apagar_registro, ler_registro, listar_registros, salvar_registro, usuarios_com_registro,
 )
 from tython.util import agora, gerar_chave
+from tython.disponibilidade import union_count_disps, in_count_disp_and_poli_disp, format_poli_disp
 
 templates = Jinja2Templates(directory=Path(__file__).resolve().parent / "templates")
 
@@ -152,13 +153,46 @@ def pagina_lista(request: Request):
 
 
 @router.get("/ui/conhecimentos/{chave}", response_class=HTMLResponse)
-def pagina_conhecimento(request: Request, chave: str):
-    return pagina(request, "conhecimento.html", {
+def pagina_conhecimento(request: Request, chave: str, buscar: bool = False,
+    user_disp: bool = False, incluir: str = "", procurar_em: str  = "",
+    horarios: str= ""):
+    contexto = {
         "chave": chave,
         "conhecimento": obter_conhecimento(chave),
         "aprender": usuarios_com_registro("aprender", chave),
         "ensinar": usuarios_com_registro("ensinar", chave),
-    })
+        "buscar": False,
+        "user_disp": user_disp,
+        "incluir" : incluir,
+        "procurar_em" : "",
+        "horarios" : horarios
+        }
+    usuario = usuario_ou_none(request)
+    if buscar and usuario:  # sem login, a busca é ignorada
+        contexto["buscar"] = True
+        buscar_contas = list(set(contexto["aprender"] + contexto["ensinar"])) #Eliminar duplicados
+        buscar_disp = [contas.ler_conta(conta).get("disponibilidade",[]) for conta in buscar_contas]
+
+        try:
+            # É bom ter no minimo 3 pessoas por questão de privacidade
+            # E com 1 ou 0 a função union_count_disps dá erro
+            disp1 = buscar_disp.pop()
+            disp2 = buscar_disp.pop()
+            disp3 = buscar_disp.pop()
+            horarios = union_count_disps(disp1, disp2, disp3, *buscar_disp)
+            if user_disp:
+                disp_user = contas.ler_conta(usuario).get("disponibilidade",[])
+                horarios = in_count_disp_and_poli_disp(disp_user, horarios)
+            horarios.sort()
+            contexto["horarios"] = format_poli_disp(horarios[-5:][::-1])
+
+        except IndexError:
+            print("É preciso terem no mínimo 3 pessoas na pesquisa")
+
+        union_count_disps, in_count_disp_and_poli_disp
+
+
+    return pagina(request, "conhecimento.html", contexto)
 
 
 # ---------- Marcar e desmarcar interesse (exige login) ----------

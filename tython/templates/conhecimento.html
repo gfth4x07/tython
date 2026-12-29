@@ -15,11 +15,6 @@
 {% endif %}
 
 {% if conhecimento.tags %}
-<!--
-<ul id="tags">
-  {% for tag in conhecimento.tags %}<li>{{ tag }}</li>{% endfor %}
-</ul>
--->
 <p><b>Tags:</b> {% for tag in conhecimento.tags %}{{ tag }}, {% endfor %}
 {% endif %}
 
@@ -29,11 +24,11 @@
     {% if usuario %}
     {% if usuario in aprender %}
     <form method="post" action="/ui/conhecimentos/{{ chave }}/deixar-de-aprender">
-      <button type="submit">Não quero mais aprender</button>
+      <button type="submit">Não quero mais aprender...</button>
     </form>
     {% else %}
     <form method="post" action="/ui/conhecimentos/{{ chave }}/aprender">
-      <button type="submit">Quero aprender</button>
+      <button type="submit">Quero aprender!</button>
     </form>
     {% endif %}
     {% endif %}
@@ -49,11 +44,11 @@
     {% if usuario %}
     {% if usuario in ensinar %}
     <form method="post" action="/ui/conhecimentos/{{ chave }}/deixar-de-ensinar">
-      <button type="submit">Não quero mais ensinar</button>
+      <button type="submit">Não quero mais ensinar...</button>
     </form>
     {% else %}
     <form method="post" action="/ui/conhecimentos/{{ chave }}/ensinar">
-      <button type="submit">Quero ensinar</button>
+      <button type="submit">Quero ensinar!</button>
     </form>
     {% endif %}
     {% endif %}
@@ -64,4 +59,45 @@
     {% endif %}
   </section>
 </div>
+
+{% if usuario %}
+<details id="horarios" {% if buscar %}open{% endif %}>
+  <summary>Encontrar horários em comum</summary>
+  <form method="get" action="/ui/conhecimentos/{{ chave }}">
+    <!-- FUNÇÃO não implementada
+    <p>Procurar em:
+    <label>
+    <select name="procurar_em" id="procurar_em">
+      <option value="aprender">querem aprender</option>
+      <option value="ensinar">podem ensinar</option>
+      <option value="ambos">ambos</option>
+    </select>
+    </p>
+    -->
+    <p>
+      <label>
+        <input type="checkbox" name="user_disp" value="1"
+               {% if user_disp %}checked{% endif %}>
+               Verificar dentro da minha disponibilidade
+      </label>
+    </p>
+    <!-- FUNÇÃO não implementada
+    <p>
+      <label>Deve incluir os seguintes usuários (separados por vírgula)<br>
+        <input type="text" name="incluir" size="40" value="{{ incluir }}">
+      </label>
+    </p> 
+    -->
+    <p><button type="submit" name="buscar" value="1">Encontrar horário!</button></p>
+  </form>
+</details>
+{% if horarios %}
+  <ul>
+    {% for h in horarios.split("\n") %}
+    <li>{{ h }} </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+{% endif %}
+
 {% endblock %}
