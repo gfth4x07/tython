@@ -18,11 +18,11 @@ sys.path.insert(0, str(RAIZ))  # deixa o Python enxergar o pacote tython
 from tython import contas, repositorio  # noqa: E402
 
 #PASTA_EXEMPLO = Path(__file__).resolve().parent / "dados"
-
-user  = input("Digite o usuário: ")
-senha = input("Digite a senha  : ")
-contas.criar_conta(user, senha,mestre=None, pode_convidar=True,
-                disponibilidade=[])
+def main():
+    user  = input("Digite o usuário: ")
+    senha = input("Digite a senha  : ")
+    contas.criar_conta(user, senha,mestre=None, pode_convidar=True,
+                    disponibilidade=[])
 
 if __name__ == "__main__":
     main()
