@@ -158,7 +158,7 @@ def pagina_lista(request: Request):
 
 @router.get("/ui/conhecimentos/{chave}", response_class=HTMLResponse)
 def pagina_conhecimento(request: Request, chave: str, buscar: bool = False,
-    user_disp: bool = False, incluir: str = "", procurar_em: str  = ""):
+    user_disp: bool = False, incluir: str = "", procurar_em: str  = "aprender"):
     contexto = {
         "chave": chave,
         "conhecimento": obter_conhecimento(chave),
