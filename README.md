@@ -65,13 +65,24 @@ make test
 
 Deve terminar com `passed` e nenhum `failed`. Os testes usam uma pasta temporária e não mexem nos dados do projeto.
 
-**4. (Opcional) Carregue os dados demo** (~150 contas numa árvore de convites, mais alguns conhecimentos). Só funciona com `dados/` vazia:
+**4.1 (Opcional) Carregue os dados demo** (~150 contas numa árvore de convites, mais alguns conhecimentos). Só funciona com `dados/` vazia:
 
 ```bash
 make demo
 ```
 
 Senhas das contas demo: `ana` → `demo-ana-123`, `bruno` → `demo-bruno-123`, `carla` → `demo-carla-123`; todas as outras (ex.: `prof-silvio`, `joao`) → `demo-123456`.
+
+**4.2 Criar uma conta pela linha de comando**
+
+Utilize o _criar_conta_console.py para criar uma conta e a partir dela convidar outras.
+Por exemplo:
+```bash
+$ python _criar_conta_console.py
+Digite o usuário: true-ashla
+Digite a senha  : asokatano
+```
+Depois do passo 6 você poderá usar essa conta para convidar outras pessoas pela página http://localhost:8000/ui/eu
 
 **5. Inicie o servidor:**
 
