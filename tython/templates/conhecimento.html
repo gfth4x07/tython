@@ -66,10 +66,10 @@
   <form method="get" action="/ui/conhecimentos/{{ chave }}">
     <p>Procurar em:
     <label>
-    <select name="procurar_em" id="procurar_em" value="{{ procurar_em }}">
-      <option value="aprender">querem aprender</option>
-      <option value="ensinar">podem ensinar</option>
-      <option value="ambos">ambos</option>
+    <select name="procurar_em" id="procurar_em">
+      <option value="aprender" {% if  procurar_em == "aprender" %} selected {% endif %} >querem aprender</option>
+      <option value="ensinar" {% if  procurar_em == "ensinar" %} selected {% endif %} >podem ensinar</option>
+      <option value="ambos" {% if  procurar_em == "ambos" %} selected {% endif %} >ambos</option>
     </select>
     </p>
     <p>
@@ -87,12 +87,12 @@
     </p> 
     -->
     <p><button type="submit" name="buscar" value="1">Encontrar horário!</button></p>
-    {% if sem_disponibilidade %}
+    {% if user_sem_disp %}
     <p>A sua disponibilidade não está cadastrada. Clique <a href="/ui/eu">aqui</a> para cadastrar.</p>
     {% endif %}
     {% if horarios %}
     <ul>
-      {% for h in horarios.split("\n") %}
+      {% for h in horarios.split("\n") if h != ''%}
       <li>{{ h }} </li>
       {% endfor %}
     </ul>

@@ -196,15 +196,17 @@ def pagina_conhecimento(request: Request, chave: str, buscar: bool = False,
                 disp_user = contas.ler_conta(usuario).get("disponibilidade",[])
                 horarios = in_count_disp_and_poli_disp(disp_user, horarios)
             horarios.sort()
-            contexto["horarios"] += format_poli_disp(horarios[-5:][::-1])
+            if horarios == [] and user_disp:
+                contexto["horarios"] += "Não foi possível encontrar disponibilidade. Considere aumentar sua disponibilidade."
+            else:
+                contexto["horarios"] += format_poli_disp(horarios[-5:][::-1])
         except IndexError:
-            contexto["horarios"] += "É preciso terem no mínimo 3 pessoas na pesquisa"
+            contexto["horarios"] = "É preciso terem no mínimo 3 pessoas na pesquisa"
         except DispsVazia:
-            contexto["horarios"] += "Ninguém cadastrou disponibilidade"
+            contexto["horarios"] = "Ninguém cadastrou disponibilidade"
         except UserDispVazia:
             contexto["user_sem_disp"] = True
-        except UserDispVazia:
-            contexto["horarios"] += 'A sua disponibilidade não está cadastrada. Clique <a href="/ui/eu">aqui</a> para cadastrar'
+            contexto["horarios"] = ""
 
 
         union_count_disps, in_count_disp_and_poli_disp
