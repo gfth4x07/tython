@@ -167,13 +167,22 @@ def pagina_conhecimento(request: Request, chave: str, buscar: bool = False,
         "buscar": False,
         "user_disp": user_disp,
         "incluir" : incluir,
-        "procurar_em" : "",
-        "horarios" : ""
+        "procurar_em" : procurar_em,
+        "horarios" : "",
+        "user_sem_disp" : False
         }
     usuario = usuario_ou_none(request)
     if buscar and usuario:  # sem login, a busca é ignorada
         contexto["buscar"] = True
-        buscar_contas = list(set(contexto["aprender"] + contexto["ensinar"])) #Eliminar duplicados
+        if procurar_em == "ambos":
+            buscar_contas = list(set(contexto["aprender"] + contexto["ensinar"])) #Eliminar duplicados
+            contexto["horarios"] += "Pesquisado em querem aprender e podem ensinar\n"
+        if procurar_em == "aprender":
+            buscar_contas = contexto["aprender"]
+            contexto["horarios"] += "Pesquisado em querem aprender\n"
+        if procurar_em == "ensinar":
+            buscar_contas = contexto["ensinar"] #Eliminar duplicados
+            contexto["horarios"] += "Pesquisado em podem ensinar\n"
         buscar_disp = [contas.ler_conta(conta).get("disponibilidade",[]) for conta in buscar_contas]
 
         try:
@@ -187,13 +196,15 @@ def pagina_conhecimento(request: Request, chave: str, buscar: bool = False,
                 disp_user = contas.ler_conta(usuario).get("disponibilidade",[])
                 horarios = in_count_disp_and_poli_disp(disp_user, horarios)
             horarios.sort()
-            contexto["horarios"] = format_poli_disp(horarios[-5:][::-1])
+            contexto["horarios"] += format_poli_disp(horarios[-5:][::-1])
         except IndexError:
-            contexto["horarios"] = "É preciso terem no mínimo 3 pessoas na pesquisa"
+            contexto["horarios"] += "É preciso terem no mínimo 3 pessoas na pesquisa"
         except DispsVazia:
-            contexto["horarios"] = "Ninguém cadastrou disponibilidade"
+            contexto["horarios"] += "Ninguém cadastrou disponibilidade"
         except UserDispVazia:
-            contexto["horarios"] = 'A sua disponibilidade não está cadastrada. Clique <a href="/ui/eu">aqui</a> para cadastrar'
+            contexto["user_sem_disp"] = True
+        except UserDispVazia:
+            contexto["horarios"] += 'A sua disponibilidade não está cadastrada. Clique <a href="/ui/eu">aqui</a> para cadastrar'
 
 
         union_count_disps, in_count_disp_and_poli_disp

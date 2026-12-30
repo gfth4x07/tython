@@ -64,16 +64,14 @@
 <details id="horarios" {% if buscar %}open{% endif %}>
   <summary>Encontrar horários em comum</summary>
   <form method="get" action="/ui/conhecimentos/{{ chave }}">
-    <!-- FUNÇÃO não implementada
     <p>Procurar em:
     <label>
-    <select name="procurar_em" id="procurar_em">
+    <select name="procurar_em" id="procurar_em" value="{{ procurar_em }}">
       <option value="aprender">querem aprender</option>
       <option value="ensinar">podem ensinar</option>
       <option value="ambos">ambos</option>
     </select>
     </p>
-    -->
     <p>
       <label>
         <input type="checkbox" name="user_disp" value="1"
@@ -89,12 +87,15 @@
     </p> 
     -->
     <p><button type="submit" name="buscar" value="1">Encontrar horário!</button></p>
+    {% if sem_disponibilidade %}
+    <p>A sua disponibilidade não está cadastrada. Clique <a href="/ui/eu">aqui</a> para cadastrar.</p>
+    {% endif %}
     {% if horarios %}
-  <ul>
-    {% for h in horarios.split("\n") %}
-    <li>{{ h | safe }} </li>
-    {% endfor %}
-  </ul>
+    <ul>
+      {% for h in horarios.split("\n") %}
+      <li>{{ h }} </li>
+      {% endfor %}
+    </ul>
   {% endif %}
   </form>
 </details>
