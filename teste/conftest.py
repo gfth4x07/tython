@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from tython import contas
+from tython import notificacoes
 from tython import repositorio
 from tython.main import app
 
@@ -28,6 +29,7 @@ def pasta_privado(tmp_path):
     with (
         patch.object(contas, "PASTA_CONTAS", tmp_path / "contas"),
         patch.object(contas, "PASTA_SESSOES", tmp_path / "sessoes"),
+        patch.object(notificacoes, "PASTA_USUARIOS", tmp_path / "usuarios"),
     ):
         yield tmp_path
 

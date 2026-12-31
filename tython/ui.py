@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from tython import contas
+from tython.notificacoes import listar_notificacoes
 from tython.contas import ErroConta, ErroLogin, UsuarioJaExiste
 from tython.repositorio import (
     ErroValidacao, RegistroNaoEncontrado,
@@ -461,6 +462,15 @@ def pagina_eu(request: Request, usuario: str = Depends(exigir_login)):
         "pode_convidar": conta["podeConvidar"] and not conta["precisaTrocarSenha"],
         "disponibilidade": conta["disponibilidade"],
     })
+
+
+# ---------- Notificações (exige login) ----------
+
+@router.get("/ui/notificacoes", response_class=HTMLResponse)
+def pagina_notificacoes(request: Request, usuario: str = Depends(exigir_login)):
+    """Cada pessoa vê só as próprias: o nome vem da sessão, nunca do endereço."""
+    return pagina(request, "notificacoes.html",
+                  {"notificacoes": listar_notificacoes(usuario)})
 
 
 # ---------- Disponibilidade (exige login) ----------

@@ -214,7 +214,7 @@ Cada arquivo descreve **como é** um tipo de registro: quais campos existem, qua
 }
 ```
 
-Tipos de campo que o validador entende hoje: `object`, `string` (com `maxLength`, `enum` e `format: datetime`), `array` (com `maxLength` e `items`) e `integer`.
+Tipos de campo que o validador entende hoje: `object`, `string` (com `maxLength`, `enum` e `format: datetime`), `array` (com `maxLength` e `items`), `integer` e `boolean`.
 
 ### `dados/`
 
@@ -229,6 +229,7 @@ tython/
     ├── privado/                     # contas e sessões
     │   ├── contas/              
     │   │   └── <usuario.json>       # infos das contas
+    │   ├── usuarios/<usuario>/notificacao/<milissegundos>.json
     │   └── seções/                  # informação dos cookies de login
     │    ├── b146cae8fa1.json    
     │    └── ...    
@@ -237,7 +238,6 @@ tython/
         │   └── <conhecimento.json>  # infos das contas
         └── usuarios/ 
             └── <usuario>/            
-                ├── notificacao/     # notificacao do usuario
                 ├── aprender/        # interesses para aprender
                 └── ensinar/         # interesses para ensinar
                  

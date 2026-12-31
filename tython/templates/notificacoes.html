@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block titulo %}Notificações · Tython{% endblock %}
+
+{% block conteudo %}
+<h1>Notificações</h1>
+
+
+{% if notificacoes %}
+<table border="1">
+  {% for notificacao in notificacoes %}
+  <tr>
+    <td rowspan="2">
+      {% if notificacao.naoLida %}<b>{% endif %}
+      <small>{{ notificacao.criadoEm }}</small><br>
+      {{ notificacao.conteudo }}
+      {% if notificacao.naoLida %}</b>{% endif %}
+    </td> <!-- Ocupa esta linha e a próxima -->
+    <td>Lido</td>
+  </tr>
+  <tr>
+    <td>Apagar</td>
+  </tr>
+  {% endfor %}
+
+</table>
+{% else %}
+<p>Nenhuma notificação ainda.</p>
+{% endif %}
+
+{% if commit %}
+<footer style="margin-top: 6rem"><small>Versão: {{ commit }}</small></footer>
+{% endif %}
+{% endblock %}

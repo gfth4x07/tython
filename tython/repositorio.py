@@ -79,6 +79,10 @@ def validar(valor, esquema, onde="registro"):
         if not isinstance(valor, int) or isinstance(valor, bool):
             raise ErroValidacao(f"{onde} deve ser um número inteiro")
 
+    elif tipo == "boolean":
+        if not isinstance(valor, bool):
+            raise ErroValidacao(f"{onde} deve ser verdadeiro ou falso")
+
     else:
         raise ErroValidacao(f"tipo de lexicon não suportado: {tipo}")
 

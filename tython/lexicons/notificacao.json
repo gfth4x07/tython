@@ -1,0 +1,20 @@
+{
+  "lexicon": 1,
+  "id": "tython.notificacao",
+  "description": "Um aviso privado para uma pessoa",
+  "defs": {
+    "main": {
+      "type": "record",
+      "record": {
+        "type": "object",
+        "required": ["criadoEm", "naoLida", "tipo", "conteudo"],
+        "properties": {
+          "criadoEm": { "type": "string", "format": "datetime" },
+          "naoLida": { "type": "boolean" },
+          "tipo": { "type": "string", "enum": ["mensagem", "evento_marcado", "sugestao_de_evento"] },
+          "conteudo": { "type": "string", "maxLength": 5000 }
+        }
+      }
+    }
+  }
+}
