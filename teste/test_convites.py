@@ -87,8 +87,8 @@ def test_ler_conta_antiga_ganha_valores_padrao(pasta_privado):
     QUANDO a conta é lida
     ENTÃO esses campos aparecem com valores padrão"""
     # preparação
-    contas.PASTA_CONTAS.mkdir(parents=True)
-    (contas.PASTA_CONTAS / "velho.json").write_text(json.dumps({
+    (contas.PASTA_USUARIOS / "velho").mkdir(parents=True)
+    (contas.PASTA_USUARIOS / "velho" / "velho.json").write_text(json.dumps({
         "usuario": "velho",
         "senhaHash": contas.gerar_hash("senha-antiga-1"),
         "criadoEm": "2026-01-01T00:00:00Z",

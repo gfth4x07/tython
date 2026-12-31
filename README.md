@@ -171,8 +171,9 @@ tython/
 │   ├── conftest.py
 │   └── test_*.py            # arquivos de teste automatizados
 ├── dados/                   # dados do programa (ignorada pelo git)
-│   ├── publico/             # conhecimentos e interesses
-│   └── privado/             # contas e sessões
+│   ├── conhecimentos/       # conhecimentos
+│   ├── sessoes/             # sessões de login
+│   └── usuarios/            # uma pasta por pessoa
 ├── dados-demo.tar.gz        # dados demo, carregados com `make demo`
 ├── Makefile                 # comandos do projeto (make run, make test...)
 ├── pyproject.toml
@@ -187,7 +188,7 @@ Pastas criadas localmente e ignoradas pelo git: `.venv/` (ambiente virtual), `__
 |---|---|
 | `tython/main.py` | Define o servidor web (FastAPI) e as rotas que o navegador acessa. Não guarda regras de validação: delega isso ao `tython/repositorio.py`. |
 | `tython/repositorio.py` | Salva, lê e lista registros nas pastas de `dados/`, valida cada um contra o lexicon correspondente e protege contra nomes de arquivo perigosos. É onde a lista de coleções (`COLECOES`) é definida. |
-| `tython/contas.py` | Contas, senhas (como *hash*), sessões e convites, gravados em `dados/privado/`. Rodado com `python -m tython.contas` (é o que o `make conta` faz), cria uma conta pelo terminal. |
+| `tython/contas.py` | Contas, senhas (como *hash*), sessões e convites, gravados em `dados/`. Rodado com `python -m tython.contas` (é o que o `make conta` faz), cria uma conta pelo terminal. |
 | `teste/` | Testes automatizados, rodados com `make test`. Usam uma pasta temporária, então não apagam nem alteram dados. |
 
 ### `tython/lexicons/`
@@ -218,41 +219,30 @@ Tipos de campo que o validador entende hoje: `object`, `string` (com `maxLength`
 
 ### `dados/`
 
-É a pasta do Tython onde os dados de registro são armazenados  tudo o que as pessoas cadastram vira um arquivo JSON legível, num caminho previsível. Ela é separada em público (dados que devem ser publicados) e privado (dados sensíveis, como login, senha etc.). 
-Atualmente todas as informações das contas estão em privado pode haver alteração futura.
-
+É a pasta onde tudo o que as pessoas cadastram vira um arquivo JSON legível, num caminho previsível. Cada pessoa tem uma pasta só, sem separação entre público e privado: quem decide o que aparece é o código.
 O Tython utiliza de cookie para não precisar ficar logando toda vez. (E o único cookie por enquanto)
 ```
-tython/
-├── ...
-└── dados/                           # dados do programa (ignorada pelo git)
-    ├── privado/                     # contas e sessões
-    │   ├── contas/              
-    │   │   └── <usuario.json>       # infos das contas
-    │   ├── usuarios/<usuario>/notificacao/<milissegundos>.json
-    │   └── seções/                  # informação dos cookies de login
-    │    ├── b146cae8fa1.json    
-    │    └── ...    
-    └── publico/                     # conhecimentos e interesses
-        ├── conhecimentos/              
-        │   └── <conhecimento.json>  # infos das contas
-        └── usuarios/ 
-            └── <usuario>/            
-                ├── aprender/        # interesses para aprender
-                └── ensinar/         # interesses para ensinar
-                 
+dados/                               # ignorada pelo git
+├── conhecimentos/<chave>.json
+├── sessoes/<hash>.json              # sessões de login (cookie)
+└── usuarios/<usuario>/
+    ├── <usuario>.json               # conta (privada: contém o hash da senha)
+    ├── aprender/<chave>.json
+    ├── ensinar/<chave>.json
+    └── notificacoes/<milissegundos>.json   # privadas
 ```
 
+**Nunca publique a pasta `dados/`:** ela contém contas, sessões e notificações.
 
 | Coleção | Onde fica | Lexicon | O que guarda |
 |---|---|---|---|
-| `conhecimentos` | `dados/publico/conhecimentos/<chave>.json` | `conhecimento` | Um conhecimento, compartilhado por toda a comunidade (ex.: OpenSCAD). |
-| `aprender` | `dados/publico/usuarios/<usuario>/aprender/<chave>.json` | `interesse` | Uma pessoa quer aprender um conhecimento. |
-| `ensinar` | `dados/publico/usuarios/<usuario>/ensinar/<chave>.json` | `interesse` | Uma pessoa pode ensinar um conhecimento. |
+| `conhecimentos` | `dados/conhecimentos/<chave>.json` | `conhecimento` | Um conhecimento, compartilhado por toda a comunidade (ex.: OpenSCAD). |
+| `aprender` | `dados/usuarios/<usuario>/aprender/<chave>.json` | `interesse` | Uma pessoa quer aprender um conhecimento. |
+| `ensinar` | `dados/usuarios/<usuario>/ensinar/<chave>.json` | `interesse` | Uma pessoa pode ensinar um conhecimento. |
 
-Como ler um caminho: em `dados/publico/usuarios/ana/ensinar/openscad.json`, a coleção é `ensinar`, o usuário é `ana` e a chave (que é também o nome do conhecimento) é `openscad`.
+Como ler um caminho: em `dados/usuarios/ana/ensinar/openscad.json`, a coleção é `ensinar`, o usuário é `ana` e a chave (que é também o nome do conhecimento) é `openscad`.
 
-Exemplo de registro (`dados/publico/usuarios/ana/ensinar/openscad.json`):
+Exemplo de registro (`dados/usuarios/ana/ensinar/openscad.json`):
 
 ```json
 {
@@ -271,7 +261,3 @@ O `$type` é preenchido automaticamente com o `id` do lexicon, para cada arquivo
 - Datas seguem o formato `AAAA-MM-DDTHH:MM:SS`, em UTC.
 - Cada arquivo é gravado primeiro num `.tmp` e depois renomeado, para que uma queda de energia nunca deixe um JSON cortado pela metade.
 - O conteúdo de `dados/` não vai para o git. Para ter dados de exemplo, use `make demo`.
-
-### `dados/privado/`
-
-Guarda as contas (`contas/`, com a senha sempre como *hash*, nunca em texto puro) e as sessões de login (`sessoes/`). Está no `.gitignore` e **nunca deve ser publicada**.

@@ -21,13 +21,13 @@ def scrypt_rapido():
 
 @pytest.fixture(autouse=True)
 def pasta_privado(tmp_path):
-    """Faz o módulo contas gravar contas e sessões numa pasta temporária,
-    sem tocar em dados/privado/.
+    """Faz os módulos contas e notificacoes gravarem numa pasta temporária,
+    sem tocar em dados/.
 
-    É preciso trocar os valores dentro do próprio módulo contas: ele copiou
-    os caminhos de config.py quando foi importado."""
+    É preciso trocar os valores dentro dos próprios módulos: eles copiaram
+    os caminhos de config.py quando foram importados."""
     with (
-        patch.object(contas, "PASTA_CONTAS", tmp_path / "contas"),
+        patch.object(contas, "PASTA_USUARIOS", tmp_path / "usuarios"),
         patch.object(contas, "PASTA_SESSOES", tmp_path / "sessoes"),
         patch.object(notificacoes, "PASTA_USUARIOS", tmp_path / "usuarios"),
     ):
@@ -36,11 +36,9 @@ def pasta_privado(tmp_path):
 
 @pytest.fixture(autouse=True)
 def pasta_dados(tmp_path):
-    """Faz o repositorio usar uma pasta temporária,
-    sem tocar em dados/publico/."""
-    pasta = tmp_path / "publico"
-    with patch.object(repositorio, "PASTA_DADOS", pasta):
-        yield pasta
+    """Faz o repositorio usar a mesma pasta temporária, como em dados/."""
+    with patch.object(repositorio, "PASTA_DADOS", tmp_path):
+        yield tmp_path
 
 
 @pytest.fixture

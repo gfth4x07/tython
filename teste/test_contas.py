@@ -25,7 +25,7 @@ def test_criar_conta_grava_arquivo_sem_senha(pasta_privado):
     usuario = contas.criar_conta("Ana", SENHA_ANA)  # a maiúscula é normalizada
 
     assert usuario == "ana"
-    arquivo = contas.PASTA_CONTAS / "ana.json"
+    arquivo = contas.PASTA_USUARIOS / "ana" / "ana.json"
     assert arquivo.exists()
     assert SENHA_ANA not in arquivo.read_text(encoding="utf-8")
 

@@ -28,7 +28,8 @@ def contas_demo():
     with tarfile.open(ARQUIVO_DEMO) as tar:
         return sorted(
             Path(nome).stem for nome in tar.getnames()
-            if nome.startswith("privado/contas/") and nome.endswith(".json")
+            if nome.startswith("usuarios/") and nome.count("/") == 2
+            and Path(nome).name == f"{Path(nome).parent.name}.json"
         )
 
 

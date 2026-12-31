@@ -1,21 +1,21 @@
 """Notificações: dados PRIVADOS, um arquivo JSON por aviso, em
-dados/privado/usuarios/<usuario>/notificacao/<milissegundos>.json"""
+dados/usuarios/<usuario>/notificacoes/<milissegundos>.json"""
 import json
 import os
 import tempfile
 import time
 
-from tython.config import PASTA_PRIVADO
+from tython.config import PASTA_DADOS
 from tython.repositorio import NOME_SEGURO, ErroValidacao, carregar_lexicon, validar
 from tython.util import agora
 
-PASTA_USUARIOS = PASTA_PRIVADO / "usuarios"
+PASTA_USUARIOS = PASTA_DADOS / "usuarios"
 
 
 def _pasta(usuario):
     if not isinstance(usuario, str) or not NOME_SEGURO.match(usuario):
         raise ErroValidacao("usuário inválido")
-    return PASTA_USUARIOS / usuario / "notificacao"
+    return PASTA_USUARIOS / usuario / "notificacoes"
 
 
 class NotificacaoJaExiste(Exception):

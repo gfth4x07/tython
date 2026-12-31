@@ -6,10 +6,10 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from tython.repositorio import NOME_SEGURO
-from tython.config import PASTA_PRIVADO
+from tython.config import PASTA_DADOS
 
-PASTA_CONTAS = PASTA_PRIVADO / "contas"
-PASTA_SESSOES = PASTA_PRIVADO / "sessoes"
+PASTA_USUARIOS = PASTA_DADOS / "usuarios"
+PASTA_SESSOES = PASTA_DADOS / "sessoes"
 
 # Disponibilidade: lista de [inicio, fim] em epoch, dentro da primeira semana
 # completa de 1970 (domingo 4/1 00:00 até domingo 11/1 00:00).
@@ -94,6 +94,18 @@ def _apagar(caminho):
         pass
 
 
+def _caminho_conta(usuario):
+    """dados/usuarios/<usuario>/<usuario>.json"""
+    return PASTA_USUARIOS / usuario / f"{usuario}.json"
+
+
+def _nomes_com_conta():
+    """Usuários que têm arquivo de conta, em ordem."""
+    return sorted(
+        c.stem for c in PASTA_USUARIOS.glob("*/*.json") if c.stem == c.parent.name
+    )
+
+
 # ---------- Validação ----------
 
 def _normalizar_usuario(usuario):
@@ -153,7 +165,7 @@ def criar_conta(usuario, senha, mestre=None, pode_convidar=True,
                 precisa_trocar_senha=False,disponibilidade=[]):
     usuario = _normalizar_usuario(usuario)
     _validar_senha(senha)
-    caminho = PASTA_CONTAS / f"{usuario}.json"
+    caminho = _caminho_conta(usuario)
     if caminho.exists():
         raise UsuarioJaExiste("já existe uma conta com esse usuário")
     _gravar_json(caminho, {
@@ -177,7 +189,7 @@ def adicionar_mestre(usuario, mestre):
     mestre = _normalizar_usuario(mestre)
     if mestre not in conta["mestres"]:
         conta["mestres"].append(mestre)
-        _gravar_json(PASTA_CONTAS / f"{conta['usuario']}.json", conta)
+        _gravar_json(_caminho_conta(conta['usuario']), conta)
 
 
 def ler_conta(usuario):
@@ -185,7 +197,7 @@ def ler_conta(usuario):
     Campos que contas antigas não têm recebem um valor padrão."""
     try:
         usuario = _normalizar_usuario(usuario)
-        conta = _ler_json(PASTA_CONTAS / f"{usuario}.json")
+        conta = _ler_json(_caminho_conta(usuario))
     except (ErroConta, FileNotFoundError):
         return None
     conta.setdefault("mestre", None)
@@ -199,7 +211,7 @@ def padawans(usuario):
     """Quem foi convidado por `usuario` (contas cujo mestre é ele), em ordem."""
     return sorted(
         conta["usuario"]
-        for conta in (ler_conta(c.stem) for c in PASTA_CONTAS.glob("*.json"))
+        for conta in (ler_conta(nome) for nome in _nomes_com_conta())
         if conta is not None and conta["mestre"] == usuario
     )
 
@@ -211,8 +223,8 @@ def arvore_de_convites():
     {"usuario", "criadoEm", "filhos": [...], "total": descendentes}.
     Raízes são contas sem mestre (criadas pelo terminal) ou cujo mestre sumiu."""
     nos = {}
-    for caminho in sorted(PASTA_CONTAS.glob("*.json")):
-        conta = ler_conta(caminho.stem)
+    for nome in _nomes_com_conta():
+        conta = ler_conta(nome)
         if conta is not None:
             nos[conta["usuario"]] = {
                 "usuario": conta["usuario"], "criadoEm": conta.get("criadoEm", ""),
@@ -285,7 +297,7 @@ def trocar_senha(usuario, senha_atual, senha_nova):
         raise ErroConta("a nova senha deve ser diferente da atual")
     conta["senhaHash"] = gerar_hash(senha_nova)
     conta["precisaTrocarSenha"] = False
-    _gravar_json(PASTA_CONTAS / f"{usuario}.json", conta)
+    _gravar_json(_caminho_conta(usuario), conta)
 
 # ---------- Disponibilidade ----------
 
@@ -323,7 +335,7 @@ def salvar_disponibilidade(usuario, intervalos):
     if conta is None:
         raise UsuarioNaoEncontrado("Usuário não encontrado")
     conta["disponibilidade"] = normalizar_disponibilidade(intervalos)
-    _gravar_json(PASTA_CONTAS / f"{conta['usuario']}.json", conta)
+    _gravar_json(_caminho_conta(conta['usuario']), conta)
 
 # ---------- Sessões ----------
 
@@ -371,7 +383,7 @@ def usuario_da_sessao(token):
     except (FileNotFoundError, ValueError, KeyError):
         return None
 
-    conta_existe = (PASTA_CONTAS / f"{usuario}.json").exists()
+    conta_existe = _caminho_conta(usuario).exists()
     if expira < agora() or not conta_existe:
         _apagar(caminho)
         return None

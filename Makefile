@@ -34,7 +34,7 @@ conta:  ## Cria uma conta (pede usuário e senha no terminal)
 	@$(VENV)/python -m tython.contas
 
 # Os dados demo (~150 contas numa árvore de convites, mais alguns conhecimentos) ficam em
-# dados-demo.tar.gz, com as pastas publico/ e privado/ na raiz do arquivo.
+# dados-demo.tar.gz, com as pastas conhecimentos/ e usuarios/ na raiz do arquivo.
 demo:  ## Carrega os dados demo em dados/ (só se dados/ estiver vazia)
 	@if find dados -mindepth 1 ! -name .gitkeep | grep -q .; then \
 		echo "dados/ não está vazia. Esvazie a pasta antes de carregar os dados demo."; \
@@ -43,7 +43,7 @@ demo:  ## Carrega os dados demo em dados/ (só se dados/ estiver vazia)
 	tar -xzf dados-demo.tar.gz -C dados
 	@echo "Dados demo carregados em dados/."
 
-limpar:  ## Apaga TUDO em dados/ (público e privado), pedindo confirmação
+limpar:  ## Apaga TUDO em dados/, pedindo confirmação
 	@echo "Isto vai APAGAR $$(find dados -type f ! -name .gitkeep | wc -l) arquivo(s) em dados/ (contas incluídas)."
 	@printf 'Para confirmar, digite exatamente "APAGAR": '; read resposta; \
 	if [ "$$resposta" != "APAGAR" ]; then echo "Cancelado. Nada foi apagado."; exit 1; fi
