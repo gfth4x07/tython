@@ -7,7 +7,12 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from tython import contas
-from tython.notificacoes import listar_notificacoes
+from tython.notificacoes import (
+    listar_notificacoes,
+    marcar_notificacao,
+    apagar_notificacao,
+    ErroValidacao,
+)
 from tython.contas import ErroConta, ErroLogin, UsuarioJaExiste
 from tython.repositorio import (
     ErroValidacao, RegistroNaoEncontrado,
@@ -472,6 +477,21 @@ def pagina_notificacoes(request: Request, usuario: str = Depends(exigir_login)):
     return pagina(request, "notificacoes.html",
                   {"notificacoes": listar_notificacoes(usuario)})
 
+@router.post("/ui/notificacoes/{chave}/marcar-lida")
+def endpoint_marcar_lida(chave: str, usuario: str = Depends(exigir_login)):
+    try:
+        marcar_notificacao(usuario, chave)
+    except (ErroValidacao, FileNotFoundError):
+        raise HTTPException(status_code=404, detail="Notificação não encontrada")
+    return RedirectResponse("/ui/notificacoes", status_code=303)
+
+@router.post("/ui/notificacoes/{chave}/apagar")
+def endpoint_apagar(chave: str, usuario: str = Depends(exigir_login)):
+    try:
+        apagar_notificacao(usuario, chave)
+    except (ErroValidacao, FileNotFoundError):
+        raise HTTPException(status_code=404, detail="Notificação não encontrada")
+    return RedirectResponse("/ui/notificacoes", status_code=303)
 
 # ---------- Disponibilidade (exige login) ----------
 

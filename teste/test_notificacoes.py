@@ -5,7 +5,7 @@ from tython.repositorio import ErroValidacao
 
 
 def test_mesmo_nome_nao_sobrescreve(monkeypatch):
-    monkeypatch.setattr(notificacoes, "_milissegundos", lambda: 1000)
+    monkeypatch.setattr(notificacoes, "_microssegundos", lambda: 1000)
     assert notificacoes.criar_notificacao("ana", "mensagem", "um") == "1000"
     with pytest.raises(notificacoes.NotificacaoJaExiste):
         notificacoes.criar_notificacao("ana", "mensagem", "dois")

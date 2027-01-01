@@ -22,7 +22,7 @@ class NotificacaoJaExiste(Exception):
     pass
 
 
-def _milissegundos():
+def _microssegundos():
     return time.time_ns() // 1_000_000
 
 
@@ -35,7 +35,7 @@ def criar_notificacao(usuario, tipo, conteudo):
     validar(registro, lexicon["defs"]["main"]["record"])
 
     pasta.mkdir(parents=True, exist_ok=True)
-    chave = str(_milissegundos())
+    chave = str(_microssegundos())
     # Grava num temporário (já com permissão 600) e só depois dá o nome final.
     fd, temporario = tempfile.mkstemp(dir=pasta, suffix=".tmp")
     try:
@@ -54,5 +54,39 @@ def listar_notificacoes(usuario):
     lista = []
     for arquivo in sorted(_pasta(usuario).glob("*.json"), reverse=True):
         with open(arquivo, encoding="utf-8") as f:
-            lista.append(json.load(f))
+            notificacao = json.load(f)
+            notificacao["chave"] = arquivo.stem
+            lista.append(notificacao)
+
     return lista
+
+def _arquivo_notificacao(usuario, chave):
+    """Retorna o Path do arquivo de notificação, validando os nomes."""
+    if not isinstance(chave, str) or not NOME_SEGURO.match(chave):
+        raise ErroValidacao("chave de notificação inválida")
+    arquivo = _pasta(usuario) / f"{chave}.json"
+    if not arquivo.exists():
+        raise FileNotFoundError(f"notificação {chave} não encontrada")
+    return arquivo
+
+
+def marcar_notificacao(usuario, chave):
+    """Marca a notificação como lida (naoLida = False)."""
+    arquivo = _arquivo_notificacao(usuario, chave)
+    with open(arquivo, encoding="utf-8") as f:
+        registro = json.load(f)
+    registro["naoLida"] = not registro["naoLida"]
+
+    fd, temporario = tempfile.mkstemp(dir=arquivo.parent, suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(registro, f, ensure_ascii=False, indent=2)
+        os.replace(temporario, arquivo)
+    finally:
+        if os.path.exists(temporario):
+            os.unlink(temporario)
+
+
+def apagar_notificacao(usuario, chave):
+    """Apaga o arquivo da notificação."""
+    _arquivo_notificacao(usuario, chave).unlink()

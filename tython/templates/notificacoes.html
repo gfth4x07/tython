@@ -15,11 +15,19 @@
       <small>{{ notificacao.criadoEm }}</small><br>
       {{ notificacao.conteudo }}
       {% if notificacao.naoLida %}</b>{% endif %}
-    </td> <!-- Ocupa esta linha e a próxima -->
-    <td>Lido</td>
+    </td> 
+    <!-- Botão lido -->
+    <td>
+    <form method="post" action="/ui/notificacoes/{{ notificacao.chave }}/marcar-lida" style="display:inline;">
+    <button type="submit">{% if notificacao.naoLida %}Lido{% else %}Não Lido{% endif %}</button>
+    </form>
+    </td>
   </tr>
+  <!-- Botão apagar -->
   <tr>
-    <td>Apagar</td>
+    <td><form method="post" action="/ui/notificacoes/{{ notificacao.chave }}/apagar" style="display:inline;">
+    <button type="submit">Apagar</button>
+    </form></td>
   </tr>
   {% endfor %}
 
