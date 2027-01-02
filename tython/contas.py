@@ -177,6 +177,8 @@ def criar_conta(usuario, senha, mestre=None, pode_convidar=True,
         "podeConvidar": pode_convidar,
         "precisaTrocarSenha": precisa_trocar_senha,
         "disponibilidade": disponibilidade,
+        "disponibilidadeAtualizadaEm": None,    # último "Salvar" da própria pessoa
+        "lembreteDisponibilidadeEm": None,      # último lembrete enviado
     })
     return usuario
 
@@ -205,6 +207,8 @@ def ler_conta(usuario):
     conta.setdefault("podeConvidar", False)
     conta.setdefault("precisaTrocarSenha", False)
     conta.setdefault("disponibilidade", [])
+    conta.setdefault("disponibilidadeAtualizadaEm", None)
+    conta.setdefault("lembreteDisponibilidadeEm", None)
     return conta
 
 def padawans(usuario):
@@ -335,7 +339,17 @@ def salvar_disponibilidade(usuario, intervalos):
     if conta is None:
         raise UsuarioNaoEncontrado("Usuário não encontrado")
     conta["disponibilidade"] = normalizar_disponibilidade(intervalos)
+    # Atualiza mesmo sem mudança: salvar confirma que os horários continuam valendo.
+    conta["disponibilidadeAtualizadaEm"] = agora().strftime(FORMATO_DATA)
     _gravar_json(_caminho_conta(conta['usuario']), conta)
+
+def registrar_data(usuario, campo):
+    """Grava a hora atual em um campo de data da conta, sem mexer nos outros."""
+    conta = ler_conta(usuario)
+    if conta is None:
+        raise UsuarioNaoEncontrado("Usuário não encontrado")
+    conta[campo] = agora().strftime(FORMATO_DATA)
+    _gravar_json(_caminho_conta(conta["usuario"]), conta)
 
 # ---------- Sessões ----------
 

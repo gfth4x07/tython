@@ -1,5 +1,11 @@
 from math import inf as math_inf
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+from tython import contas
+from tython.notificacoes import criar_notificacao
+
+VALIDADE = timedelta(days=182)            # cerca de 6 meses
+INTERVALO_LEMBRETE = timedelta(days=15)
 
 
 '''
@@ -200,3 +206,37 @@ def format_poli_disp(poli_disp):
     if s == "":
         s = "Não foi possível encontrar horário"
     return s
+
+
+def _ler_data(texto):
+    return datetime.strptime(texto, contas.FORMATO_DATA).replace(tzinfo=timezone.utc)
+
+
+def verificar_disponibilidade(usuario):
+    '''Envia um lembrete se `usuario` não tem disponibilidade ou não a atualiza
+    há mais de 6 meses. Devolve True se enviou.'''
+    conta = contas.ler_conta(usuario)
+    if conta is None or conta["precisaTrocarSenha"]:
+        return False
+
+    atualizada = conta["disponibilidadeAtualizadaEm"]
+    if not conta["disponibilidade"]:
+        texto = ("Você ainda não tem horários cadastrados. "
+                 "Cadastre sua disponibilidade na sua página.")
+    elif atualizada is None:
+        # Conta anterior a este campo: os 6 meses começam a contar agora.
+        contas.registrar_data(usuario, "disponibilidadeAtualizadaEm")
+        return False
+    elif contas.agora() - _ler_data(atualizada) > VALIDADE:
+        texto = ("Sua disponibilidade não é atualizada há mais de 6 meses. "
+                 "Revise os horários na sua página e clique em Salvar.")
+    else:
+        return False
+
+    ultimo = conta["lembreteDisponibilidadeEm"]
+    if ultimo is not None and contas.agora() - _ler_data(ultimo) < INTERVALO_LEMBRETE:
+        return False
+
+    criar_notificacao(usuario, "lembrete_disponibilidade", texto)
+    contas.registrar_data(usuario, "lembreteDisponibilidadeEm")
+    return True

@@ -11,7 +11,7 @@
         "properties": {
           "criadoEm": { "type": "string", "format": "datetime" },
           "naoLida": { "type": "boolean" },
-          "tipo": { "type": "string", "enum": ["mensagem", "evento_marcado", "sugestao_de_evento"] },
+          "tipo": { "type": "string", "enum": ["mensagem", "evento_marcado", "sugestao_de_evento", "lembrete_disponibilidade"] },
           "conteudo": { "type": "string", "maxLength": 5000 }
         }
       }

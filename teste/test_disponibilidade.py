@@ -97,3 +97,17 @@ def test_limite_de_intervalos(ana):
     assert demais.status_code == 400
     assert "excedeu a quantidade máxima de intervalos, que é 30" in demais.text
     assert len(contas.ler_conta("ana")["disponibilidade"]) == 30
+
+
+def test_salvar_registra_a_data(ana):
+    """DADO uma conta que nunca salvou a disponibilidade
+    QUANDO ela salva, e depois tenta um envio inválido
+    ENTÃO a data é gravada no primeiro e não muda no segundo"""
+    assert contas.ler_conta("ana")["disponibilidadeAtualizadaEm"] is None
+
+    ana.post(URL, data={"disponibilidade": "[]"})
+    data = contas.ler_conta("ana")["disponibilidadeAtualizadaEm"]
+    assert data is not None
+
+    ana.post(URL, data={"disponibilidade": "xx"})
+    assert contas.ler_conta("ana")["disponibilidadeAtualizadaEm"] == data
