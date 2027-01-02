@@ -1,3 +1,5 @@
+import asyncio
+from contextlib import asynccontextmanager
 from typing import List, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -8,6 +10,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from tython import ui
 from tython import contas
+from tython import rotina
 from tython.util import agora, gerar_chave
 from tython.contas import ErroConta, ErroLogin, SemPermissao, UsuarioJaExiste
 from tython.repositorio import (
@@ -15,7 +18,16 @@ from tython.repositorio import (
     ErroValidacao, RegistroNaoEncontrado,
 )
 
-app = FastAPI(title="Tython")
+
+@asynccontextmanager
+async def ciclo_de_vida(app):
+    """O que está antes do yield roda ao iniciar o servidor; depois, ao parar."""
+    tarefa = asyncio.create_task(rotina.executar_periodicamente())
+    yield
+    tarefa.cancel()
+
+
+app = FastAPI(title="Tython", lifespan=ciclo_de_vida)
 app.include_router(ui.router)
 
 

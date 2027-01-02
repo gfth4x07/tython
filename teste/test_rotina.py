@@ -1,6 +1,10 @@
+import time
 from datetime import timedelta
 
+from fastapi.testclient import TestClient
+
 from tython import contas, notificacoes, rotina
+from tython.main import app
 
 HORARIOS = [[259200, 261000]]
 
@@ -56,3 +60,12 @@ def test_senha_provisoria_e_ignorada():
     _conta(precisaTrocarSenha=True)
     rotina.executar_rotinas()
     assert _avisos() == []
+
+
+def test_servidor_executa_a_rotina_ao_iniciar():
+    _conta()
+    with TestClient(app):
+        limite = time.monotonic() + 5
+        while not _avisos() and time.monotonic() < limite:
+            time.sleep(0.01)
+    assert len(_avisos()) == 1

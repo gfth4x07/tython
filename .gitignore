@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 *.tmp
 *.patch
+/patch
 /dados/*
 /exemplo
 
